@@ -1,0 +1,881 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<title>FFT vs LoRA Take-Home</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one centred column. shadcn/ui zinc tokens; Card, Tabs, Accordion, Table, Alert, Badge, Button. */
+:root{
+  --background:#ffffff; --foreground:#09090b; --card:#ffffff; --muted:#f4f4f5; --muted-foreground:#71717a;
+  --border:#e4e4e7; --primary:#18181b; --primary-foreground:#fafafa; --ring:#a1a1aa;
+  --amber:#b45309; --amber-bg:#fffbeb; --amber-border:#fde68a;
+  --radius:.5rem; --shadow:0 1px 2px 0 rgb(0 0 0 / .05);
+  --sans:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --background:#09090b; --foreground:#fafafa; --card:#09090b; --muted:#27272a; --muted-foreground:#a1a1aa;
+  --border:#27272a; --primary:#fafafa; --primary-foreground:#18181b; --ring:#52525b;
+  --amber:#fbbf24; --amber-bg:#1c1407; --amber-border:#4a3410; --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --background:#09090b; --foreground:#fafafa; --card:#09090b; --muted:#27272a; --muted-foreground:#a1a1aa;
+  --border:#27272a; --primary:#fafafa; --primary-foreground:#18181b; --ring:#52525b;
+  --amber:#fbbf24; --amber-bg:#1c1407; --amber-border:#4a3410; --shadow:none; color-scheme:dark}
+*{box-sizing:border-box;border-color:var(--border)}
+body{background:var(--background);color:var(--foreground);font:15px/1.6 var(--sans);margin:0;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--background)}
+.wrap{max-width:880px;margin:0 auto}
+a{color:inherit}
+
+/* Header */
+header.top{padding:48px 0 24px}
+.badge{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:9999px;padding:2px 10px;font:600 12px/1.5 var(--sans);color:var(--foreground);white-space:nowrap}
+.badge.solid{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.badge.sec{background:var(--muted);border-color:transparent}
+.badge.warn{color:var(--amber);border-color:var(--amber-border);background:var(--amber-bg)}
+.badge.mono{font-family:var(--mono);font-weight:500;border-radius:6px}
+h1{font:700 clamp(1.75rem,4.6vw,2.25rem)/1.15 var(--sans);letter-spacing:-.03em;margin:14px 0 10px;text-wrap:balance}
+.lead{color:var(--muted-foreground);font-size:1.0625rem;margin:0 0 18px;max-width:62ch}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+
+/* Tabs */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(8px);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)}
+.tablist{display:inline-flex;height:36px;align-items:center;border-radius:8px;background:var(--muted);padding:3px}
+.tab{height:30px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font:500 14px/1 var(--sans);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--background);color:var(--foreground);box-shadow:var(--shadow)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground);font:500 13px/1 var(--sans);cursor:pointer;box-shadow:var(--shadow)}
+.btn:hover{background:var(--muted)}
+.btn.ghost{border-color:transparent;box-shadow:none}
+.tab:focus-visible,.btn:focus-visible,summary:focus-visible,.copy:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+main{padding-top:24px;display:grid;gap:16px}
+.panel{display:grid;gap:16px;min-width:0}
+
+/* Card */
+.card{border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow);min-width:0}
+.card-h{padding:20px 20px 0}
+.card-h h2{font:600 1rem/1.3 var(--sans);letter-spacing:-.01em;margin:0}
+.card-h p{margin:4px 0 0;color:var(--muted-foreground);font-size:14px}
+.card-c{padding:16px 20px 20px}
+.progress{display:flex;gap:3px;height:8px}
+.progress i{display:block;border-radius:9999px;background:var(--primary)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px;margin:16px 0 0}
+.stat{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}
+.stat b{display:block;font:600 1.6rem/1.1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:6px;font-size:13px;color:var(--muted-foreground);line-height:1.35}
+.card-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+
+/* Alert */
+.alert{display:flex;gap:12px;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;font-size:14px;background:var(--card)}
+.alert svg{flex:none;width:16px;height:16px;margin-top:3px}
+.alert b{display:block;font-weight:600;margin-bottom:2px}
+.alert p{margin:0;color:var(--muted-foreground)}
+.alert.warn{border-color:var(--amber-border);background:var(--amber-bg);color:var(--amber)}
+.alert.warn p{color:var(--amber)}
+
+/* Accordion */
+.acc details{border-bottom:1px solid var(--border)}
+.acc details:last-child{border-bottom:0}
+.acc summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 20px;font:500 .95rem/1.4 var(--sans)}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary:hover .t{text-decoration:underline;text-underline-offset:4px}
+.acc summary::after{content:"";flex:none;width:7px;height:7px;margin:0 3px 3px 8px;border-right:1.5px solid var(--muted-foreground);border-bottom:1.5px solid var(--muted-foreground);transform:rotate(45deg);transition:transform .2s}
+.acc details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:6px;background:var(--muted);color:var(--muted-foreground);font:500 12px/1 var(--mono)}
+.t{min-width:0;overflow-wrap:anywhere}
+.acc summary .badge{margin-left:auto}
+.body{padding:0 20px 20px;font-size:14.5px;line-height:1.7;min-width:0}
+.body>:first-child{margin-top:0}
+.body h3{font:600 .95rem/1.35 var(--sans);letter-spacing:-.01em;margin:26px 0 6px}
+.body h4{font:600 .875rem/1.35 var(--sans);margin:18px 0 4px;color:var(--muted-foreground)}
+.body p{margin:10px 0;max-width:70ch}
+.body ul,.body ol{margin:10px 0;padding-left:22px;max-width:70ch}
+.body li{margin:4px 0}
+.body strong{font-weight:600}
+.body code,.lead code{font:.85em var(--mono);background:var(--muted);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+.cb{position:relative;margin:12px 0}
+.body pre{margin:0;padding:14px 16px;background:var(--muted);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto;font:13px/1.6 var(--mono)}
+.body pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:8px;right:8px;height:26px;padding:0 9px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--muted-foreground);font:500 12px/1 var(--sans);cursor:pointer}
+.copy:hover{color:var(--foreground)}
+.body blockquote{margin:12px 0;padding:10px 14px;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:var(--radius);background:var(--muted);max-width:70ch}
+.body blockquote p{margin:0}
+
+/* Table */
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--border);border-radius:var(--radius)}
+.body table{border-collapse:collapse;width:100%;font-size:14px}
+.body th{height:40px;padding:0 12px;text-align:left;font-weight:500;font-size:13px;color:var(--muted-foreground);white-space:nowrap;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.body td{padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--border);min-width:84px;line-height:1.5}
+.body tr:last-child td{border-bottom:0}
+.body tbody tr:hover{background:color-mix(in srgb,var(--muted) 45%,transparent)}
+.body td[style*="right"],.body th[style*="right"]{font-variant-numeric:tabular-nums}
+.body tr.grp td{background:var(--muted);font-weight:600}
+.body tr.tot td{font-weight:600;border-top:1px solid var(--border)}
+
+/* Instructor card variant */
+.acc details.warnrow{background:var(--amber-bg)}
+.acc details.warnrow .t{color:var(--amber)}
+.acc details.warnrow .n{background:transparent;border:1px solid var(--amber-border);color:var(--amber)}
+
+@media (max-width:560px){.acc summary{padding:14px 14px}.body{padding:0 14px 16px}.card-h{padding:16px 14px 0}.card-c{padding:14px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="wrap">
+<header class="top">
+<span class="badge sec">Take-home exercise</span>
+<h1>Full fine-tuning vs LoRA</h1>
+<p class="lead">Fine-tune one small model two ways, then compare the original model with both tuned versions: the task, the data, your hyperparameters, and the text each model actually produces.</p>
+<div class="badges"><span class="badge solid">100 marks</span><span class="badge ">Colab free T4</span><span class="badge ">Qwen2.5-0.5B-Instruct</span><span class="badge ">PyTorch · TRL · PEFT</span><span class="badge ">Individual</span></div>
+</header>
+<nav class="bar" aria-label="Sections"><div class="tablist" role="tablist"><button class="tab" type="button" role="tab" data-tab="brief" aria-selected="false">Brief</button><button class="tab" type="button" role="tab" data-tab="hints" aria-selected="false">Hints</button></div><span class="sp"></span>
+<button class="btn" id="expand" type="button">Expand all</button><button class="btn ghost" id="collapse" type="button">Collapse all</button></nav>
+<main><section class="panel" id="p-brief" role="tabpanel" hidden><div class="card"><div class="card-h"><h2>Marks at a glance</h2><p>100 marks across five parts. Most of them are for explaining your work.</p></div><div class="card-c"><div class="progress" role="img" aria-label="Marks by part, total 100"><i style="flex:25;opacity:1.0" title="Understand the task and the data: 25"></i><i style="flex:25;opacity:0.78" title="Hyperparameters: 25"></i><i style="flex:30;opacity:0.58" title="Original vs tuned model: 30"></i><i style="flex:12;opacity:0.4" title="Cost and trade-offs: 12"></i><i style="flex:8;opacity:0.26" title="Submission: 8"></i></div><div class="stats"><div class="stat"><b>25</b><span>Part 1: Understand the task and the data</span></div><div class="stat"><b>25</b><span>Part 2: Hyperparameters</span></div><div class="stat"><b>30</b><span>Part 3: Original vs tuned model</span></div><div class="stat"><b>12</b><span>Part 4: Cost and trade-offs</span></div><div class="stat"><b>8</b><span>Part 5: Submission</span></div></div><div class="card-f"><button class="btn" type="button" data-open="sec-4">See what earns each mark</button><span class="badge sec">+10 optional DPO bonus, total capped at 100</span></div></div></div><div class="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><div><b>About 30 marks are checked by script, 70 are read</b><p>The script checks sizes, settings, loss going down and the structure of <code>results.json</code>. A marker reads your written answers, labels and figures for the rest.</p></div></div><div class="card"><div class="acc" style=""><details class="" id="sec-1" open><summary><span class="n">1</span><span class="t">Aim</span></summary><div class="body"><p>Fine-tune the same small language model on the same task in two ways: <strong>full fine-tuning (FFT)</strong>, where every weight can change, and <strong>LoRA</strong>, where only small adapter matrices are trained. Then compare the original model with both tuned models, on numbers and on the actual text they produce.</p>
+<p>Most of the marks are for explaining your work. You are marked on how well you explain the task, the data, your hyperparameters, and what tuning changed in the model's outputs. If a tuned model scores lower than you expected, you can still earn full marks by explaining why.</p>
+<p>You write the notebook yourself. If you get stuck, look at the Hints tab.</p>
+<p><strong>Suggested order of work</strong> (the marking parts below are not a required order):
+1. Generate the data and understand the task (Part 1).
+2. Evaluate the original model (Part 3).
+3. Train and evaluate FFT, then LoRA (Parts 2 to 4).
+4. Run the one hyperparameter experiment (Part 2).
+5. Compare outputs, write your answers, and submit (Parts 3 to 5).</p></div></details><details class="" id="sec-2"><summary><span class="n">2</span><span class="t">Setup rules</span></summary><div class="body"><ul>
+<li><strong>Model:</strong> <code>Qwen/Qwen2.5-0.5B-Instruct</code> (about 0.5 billion parameters).</li>
+<li><strong>Runtime:</strong> T4 GPU. A T4 has no hardware support for bf16, so load and train the model in <strong>fp32</strong> for this exercise.</li>
+<li><strong>Keep the comparison fair.</strong> Do not use quantization (no bitsandbytes), 8-bit optimizers or other memory tricks. They would change the memory comparison.</li>
+<li><strong>Seed:</strong> derive it from your student ID exactly like this, and use it for data generation and training.</li>
+</ul>
+<p><code>python
+  import hashlib
+  seed = int(hashlib.sha256(student_id.encode()).hexdigest(), 16) % 2**31</code></p>
+<p>Because the seed differs per student, your dataset and your numbers will differ from other students'. That is expected.
+- <strong>Save as you go.</strong> Colab sessions can disconnect. Write <code>results.json</code> after each part.</p></div></details><details class="" id="sec-3"><summary><span class="n">3</span><span class="t">The task: order extraction</span></summary><div class="body"><p>The model receives one sentence about an order and must reply with JSON containing six fields.</p>
+<p>Example (illustrative):</p>
+<div class="cb"><pre><code>Text: Order #4821: 3 x blue mug shipped to Priya in Pune on 14 March.
+
+Gold: {&quot;order_id&quot;: &quot;4821&quot;, &quot;quantity&quot;: 3, &quot;item&quot;: &quot;blue mug&quot;, &quot;customer&quot;: &quot;Priya&quot;, &quot;city&quot;: &quot;Pune&quot;, &quot;date&quot;: &quot;14 March&quot;}
+</code></pre></div>
+<h3>3.1 Prompt (use exactly this)</h3>
+<div class="cb"><pre><code>Extract the order details from the text below as JSON with the keys order_id, quantity, item, customer, city, date. Return only the JSON.
+
+Text: {text}
+</code></pre></div>
+<p>Send it as a single user message through the model's chat template. The target response is <code>json.dumps(gold)</code> and nothing else.</p>
+<h3>3.2 Data generation</h3>
+<p>Write a generator that produces <code>(text, gold)</code> pairs using your seed.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>How to generate it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order_id</code></td>
+<td>A 4-digit number from 1000 to 9999, stored as a <strong>string</strong></td>
+</tr>
+<tr>
+<td><code>quantity</code></td>
+<td>An integer from 1 to 9</td>
+</tr>
+<tr>
+<td><code>item</code></td>
+<td>Pick from a list of at least 15 items, such as <code>blue mug</code> or <code>steel bottle</code></td>
+</tr>
+<tr>
+<td><code>customer</code></td>
+<td>Pick from a list of at least 20 first names</td>
+</tr>
+<tr>
+<td><code>city</code></td>
+<td>Pick from a list of at least 15 cities</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td><code>"&lt;day&gt; &lt;month name&gt;"</code>, with day 1 to 28, for example <code>14 March</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Key order in the gold JSON is always <code>order_id, quantity, item, customer, city, date</code>.</p>
+<p><strong>In-distribution templates</strong> (used for train, validation and <code>test_id</code>):</p>
+<div class="cb"><pre><code>T1: Order #{order_id}: {quantity} x {item} shipped to {customer} in {city} on {date}.
+T2: {customer} from {city} ordered {quantity} {item} (order {order_id}) on {date}.
+T3: On {date}, {customer} ({city}) bought {quantity} units of {item}. Reference: #{order_id}.
+T4: Shipment note - ref {order_id}; item: {item}; quantity: {quantity}; recipient: {customer}, {city}; date: {date}.
+</code></pre></div>
+<p><strong>Unseen templates</strong> (used only for <code>test_ood</code>):</p>
+<div class="cb"><pre><code>T5: Hi team, please note that {customer} in {city} placed order {order_id} for {quantity} x {item} on {date}.
+T6: {date} | {city} | {customer} | {item} x{quantity} | #{order_id}
+</code></pre></div>
+<p><strong>Splits</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Split</th>
+<th>Size</th>
+<th>Templates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>train</code></td>
+<td>1000</td>
+<td>T1 to T4, roughly balanced</td>
+</tr>
+<tr>
+<td><code>val</code></td>
+<td>100</td>
+<td>T1 to T4</td>
+</tr>
+<tr>
+<td><code>test_id</code></td>
+<td>200</td>
+<td>T1 to T4</td>
+</tr>
+<tr>
+<td><code>test_ood</code></td>
+<td>100</td>
+<td>T5 and T6, 50 each. <strong>Order it with the 50 T5 examples first, then the 50 T6 examples, and do not shuffle it.</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>No text in <code>test_id</code> or <code>test_ood</code> may also appear in <code>train</code>. Count the overlap between train and each test set and store it as <code>leakage_overlap</code> (it must be 0).</p>
+<h3>3.3 General probe (to detect forgetting)</h3>
+<p>A fixed set of 30 simple questions the model could answer before tuning, kept <strong>in this order</strong>: the 20 arithmetic questions first, then the 10 capitals.</p>
+<ul>
+<li>20 arithmetic questions generated with your seed: <code>What is {a} + {b}?</code> or <code>What is {a} - {b}?</code>, with <code>a</code> and <code>b</code> from 10 to 99 and <code>a &gt; b</code> for subtraction.</li>
+<li>10 capital-city questions, <code>What is the capital of {country}?</code>, using exactly these pairs: France/Paris, Japan/Tokyo, Italy/Rome, Egypt/Cairo, Canada/Ottawa, Kenya/Nairobi, Spain/Madrid, Germany/Berlin, Australia/Canberra, India/Delhi.</li>
+</ul>
+<p>Prompt each as: <code>Answer briefly. {question}</code>.</p>
+<p>An answer <strong>passes</strong> if the expected string appears in the output. Numbers must match as whole numbers (so <code>85</code> does not match <code>185</code>). City names are compared case-insensitively.</p>
+<h3>3.4 Metrics</h3>
+<p>Evaluate with <strong>greedy decoding</strong> (<code>do_sample=False</code>) and <code>max_new_tokens=100</code>. Let <code>output</code> be only the newly generated text.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strict_valid</code></td>
+<td>Fraction of examples where <code>json.loads(output.strip())</code> succeeds and returns a dict. This measures "returned only JSON".</td>
+</tr>
+<tr>
+<td><code>field_acc</code></td>
+<td>Take the first <code>{...}</code> block in the output and parse it. For each example, the score is (number of correct fields) ÷ 6. A block that cannot be parsed scores 0. Average over examples.</td>
+</tr>
+<tr>
+<td><code>exact_match</code></td>
+<td>Fraction of examples where all 6 fields are correct, using the same parsing as <code>field_acc</code>.</td>
+</tr>
+<tr>
+<td><code>general_acc</code></td>
+<td>Fraction of the 30 probe questions that pass.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A field is correct when <code>str(predicted_value).strip() == str(gold_value)</code>. So <code>3</code> and <code>"3"</code> both count as correct for <code>quantity</code>.</p>
+<p><code>strict_valid</code>, <code>field_acc</code> and <code>exact_match</code> are reported for <code>test_id</code> and <code>test_ood</code>. <code>general_acc</code> is reported once.</p>
+<h3>3.5 Training settings</h3>
+<p>Use the same data and the same settings for both methods unless the table says otherwise.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Full fine-tuning</th>
+<th>LoRA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Epochs</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Effective batch size</td>
+<td>16</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Learning rate</td>
+<td><code>1e-5</code> (allowed range <code>5e-6</code> to <code>5e-5</code>)</td>
+<td><code>2e-4</code> (allowed range <code>1e-4</code> to <code>5e-4</code>)</td>
+</tr>
+<tr>
+<td>LR schedule</td>
+<td>cosine, 5% warmup</td>
+<td>cosine, 5% warmup</td>
+</tr>
+<tr>
+<td>LoRA settings</td>
+<td>not applicable</td>
+<td><code>r=16</code>, <code>alpha=32</code>, dropout <code>0.05</code>, all linear layers</td>
+</tr>
+<tr>
+<td>Loss computed on</td>
+<td>the response only (the JSON and the end-of-turn token)</td>
+<td>the response only</td>
+</tr>
+<tr>
+<td>Max sequence length</td>
+<td>512</td>
+<td>512</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>fp32</td>
+<td>fp32</td>
+</tr>
+<tr>
+<td>Logging</td>
+<td>train loss every 10 steps, validation loss each epoch</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.6 Resource measurements</h3>
+<p>Record these for each tuned model.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>How to get it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trainable_params</code></td>
+<td>Parameters with <code>requires_grad=True</code></td>
+</tr>
+<tr>
+<td><code>total_params</code></td>
+<td>All parameters, including adapters for LoRA</td>
+</tr>
+<tr>
+<td><code>predicted_gb</code></td>
+<td><strong>Full:</strong> 16 bytes × total parameters. <strong>LoRA:</strong> 4 bytes × base parameters + 16 bytes × trainable parameters. (fp32 weight 4 + gradient 4 + Adam states 8 = 16 bytes per trained parameter.)</td>
+</tr>
+<tr>
+<td><code>peak_gpu_gb</code></td>
+<td>Peak GPU memory during training, measured with PyTorch. Include the loaded model.</td>
+</tr>
+<tr>
+<td><code>train_seconds</code></td>
+<td>Wall-clock time of the training call</td>
+</tr>
+<tr>
+<td><code>saved_mb</code></td>
+<td>Total size in MB of the files the method saves (full model, or adapter only)</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.7 The fixed comparison set (for Part 3)</h3>
+<p>You will show the <strong>original model, the FFT model and the LoRA model side by side</strong> on exactly these 7 inputs, so that every student looks at the same kinds of cases:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Input</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_id[0]</code>, <code>test_id[1]</code>, <code>test_id[2]</code></td>
+<td>The first three examples of your <code>test_id</code> list</td>
+</tr>
+<tr>
+<td><code>test_ood[0]</code></td>
+<td>The first example of <code>test_ood</code> (a T5 example)</td>
+</tr>
+<tr>
+<td><code>test_ood[50]</code></td>
+<td>The 51st example of <code>test_ood</code> (a T6 example)</td>
+</tr>
+<tr>
+<td><code>general[0]</code></td>
+<td>The first arithmetic question</td>
+</tr>
+<tr>
+<td><code>general[20]</code></td>
+<td>The first capital-city question</td>
+</tr>
+</tbody>
+</table></div>
+<p>For each of the 21 outputs (7 inputs × 3 models), save the raw text and give it one <strong>error label</strong>. Choose the first label in this list that applies:</p>
+<p><code>not_json</code>, <code>truncated</code>, <code>code_fence</code>, <code>extra_text</code>, <code>wrong_key</code>, <code>missing_field</code>, <code>wrong_value</code>, <code>ok</code></p>
+<p>For the two <code>general</code> inputs, use only <code>ok</code>, <code>extra_text</code> or <code>wrong_answer</code>.</p>
+<p><code>ok</code> means the output is exactly the gold JSON (or, for general questions, a correct answer).</p></div></details><details class="" id="sec-4"><summary><span class="n">4</span><span class="t">Steps and marks</span><span class="badge mono">100 marks</span></summary><div class="body"><p>Total <strong>100</strong>. Open section 5 for exactly what each written answer (W1 to W8) must contain.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do and show</th>
+<th style="text-align: right;">Marks</th>
+<th>Marked from</th>
+</tr>
+</thead>
+<tbody>
+<tr class="grp">
+<td><strong>Part 1</strong></td>
+<td><strong>Understand the task and the data</strong></td>
+<td style="text-align: right;"><strong>25</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>1.1</td>
+<td><strong>Task and metrics in your own words</strong> (W1)</td>
+<td style="text-align: right;">8</td>
+<td>your written answer</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td><strong>Data and splits.</strong> Sizes as in 3.2, zero leakage, one printed example per template (4 marks). <strong>Why four splits exist</strong> (W2, 5 marks).</td>
+<td style="text-align: right;">9</td>
+<td><code>results.json</code> (4) and your written answer (5)</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td><strong>Prompt format and loss mask.</strong> Both runs verified (2 marks). Decoded graded tokens shown and explained (W3, 6 marks).</td>
+<td style="text-align: right;">8</td>
+<td><code>results.json</code> (2) and your written answer (6)</td>
+</tr>
+<tr class="grp">
+<td><strong>Part 2</strong></td>
+<td><strong>Hyperparameters</strong></td>
+<td style="text-align: right;"><strong>25</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>2.1</td>
+<td><strong>Hyperparameter table</strong> with what each setting controls and what happens if it is too high or too low (W4)</td>
+<td style="text-align: right;">10</td>
+<td>your written answer</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td><strong>One controlled experiment.</strong> Change one hyperparameter of the LoRA run to two other values and compare (structure in <code>results.json</code>, 3 marks; hypothesis and interpretation W5, 7 marks).</td>
+<td style="text-align: right;">10</td>
+<td><code>results.json</code> (3) and your written answer (7)</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td><strong>Both main training runs follow the settings in 3.5</strong>, and training loss goes down in each</td>
+<td style="text-align: right;">5</td>
+<td><code>results.json</code></td>
+</tr>
+<tr class="grp">
+<td><strong>Part 3</strong></td>
+<td><strong>Original model vs tuned models</strong></td>
+<td style="text-align: right;"><strong>30</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>3.1</td>
+<td><strong>Metrics table</strong> for Base, FFT and LoRA, with both tuned models beating the base on <code>test_id</code> <code>exact_match</code></td>
+<td style="text-align: right;">6</td>
+<td><code>results.json</code></td>
+</tr>
+<tr>
+<td>3.2</td>
+<td><strong>Side-by-side outputs</strong> on the fixed set in 3.7: correct error labels (6 marks) and what tuning changed (W6, 6 marks)</td>
+<td style="text-align: right;">12</td>
+<td>your labels and your written answer</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td><strong>Two figures:</strong> (a) FFT and LoRA training-loss curves on one plot; (b) grouped bar chart of <code>exact_match</code> on <code>test_id</code> and <code>test_ood</code> and of <code>general_acc</code>, for Base, FFT and LoRA. Axes labelled, legend present.</td>
+<td style="text-align: right;">5</td>
+<td>your notebook</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td><strong>Where the tuned models still fail</strong> (W7)</td>
+<td style="text-align: right;">7</td>
+<td>your written answer</td>
+</tr>
+<tr class="grp">
+<td><strong>Part 4</strong></td>
+<td><strong>Cost and trade-offs</strong></td>
+<td style="text-align: right;"><strong>12</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>4.1</td>
+<td><strong>Resources</strong> for both runs (all six quantities in 3.6, with <code>predicted_gb</code> from the formula)</td>
+<td style="text-align: right;">6</td>
+<td><code>results.json</code></td>
+</tr>
+<tr>
+<td>4.2</td>
+<td><strong>Memory, file size and recommendation</strong> (W8)</td>
+<td style="text-align: right;">6</td>
+<td>your written answer</td>
+</tr>
+<tr class="grp">
+<td><strong>Part 5</strong></td>
+<td><strong>Submission</strong></td>
+<td style="text-align: right;"><strong>8</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>5.1</td>
+<td><strong><code>results.json</code></strong> is complete and follows the schema in section 6</td>
+<td style="text-align: right;">4</td>
+<td><code>results.json</code></td>
+</tr>
+<tr>
+<td>5.2</td>
+<td><strong>Notebook is reproducible and clean.</strong> Restarting the runtime and running top to bottom reproduces your reported <code>exact_match</code> values to within 5 percentage points. Code is commented. No reported number is typed in by hand.</td>
+<td style="text-align: right;">4</td>
+<td>your notebook</td>
+</tr>
+<tr class="tot">
+<td></td>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>100</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>About the automatic checks.</strong> Roughly 30 of the 100 marks come from checks on <code>results.json</code> (sizes present, settings within ranges, loss going down, and so on). The other 70 are marked by reading your answers. If a check fails, such as a tuned model not beating the base, something is probably wrong in your pipeline, so investigate before you submit.</p></div></details><details class="" id="sec-5"><summary><span class="n">5</span><span class="t">The written answers</span><span class="badge mono">W1 to W8</span></summary><div class="body"><p>Put each answer in <code>results.json</code> under <code>written</code> (schema in section 6) <strong>and</strong> in a markdown cell next to the code that produced the numbers. Stay inside the word limits. Every answer that uses numbers must use <strong>your own</strong> numbers.</p>
+<h3>W1. Task and metrics (1.1, 8 marks, at most 150 words)</h3>
+<p><strong>Must include</strong>
+- What the model receives and what it must return.
+- Why "return only the JSON" matters for whatever program uses the output next.
+- For each of <code>strict_valid</code>, <code>field_acc</code> and <code>exact_match</code>: one kind of failure it catches that the other two do not.</p>
+<p><strong>Full marks</strong> need all three parts to be correct and specific. About 3 marks for the task and the reason, about 5 for the three metrics.</p>
+<h3>W2. Why four splits (1.2, 5 marks, at most 150 words)</h3>
+<p><strong>Must include</strong>
+- What each of <code>train</code>, <code>val</code>, <code>test_id</code> and <code>test_ood</code> is used for.
+- Why <code>test_ood</code> uses templates the model never saw.
+- What it would mean if <code>test_id</code> is high and <code>test_ood</code> is low.
+- Why leakage between train and test makes results misleading.</p>
+<h3>W3. Prompt format and loss mask (1.3, 6 marks, at most 120 words)</h3>
+<p><strong>Must include</strong>
+- The decoded text of the tokens that are actually graded for one example, pasted or printed in your notebook.
+- Why the loss is computed on the response only.
+- What goes wrong if the end-of-turn token is not among the graded tokens.
+- What you would expect to see in the loss values if the prompt were graded as well.</p>
+<h3>W4. Hyperparameter table (2.1, 10 marks)</h3>
+<p>A list of rows, one for each of these nine settings: <code>learning_rate</code>, <code>epochs</code>, <code>effective_batch</code>, <code>lr_schedule_and_warmup</code>, <code>max_length</code>, <code>lora_r</code>, <code>lora_alpha</code>, <code>lora_dropout</code>, <code>lora_target_modules</code>.</p>
+<p>Each row has five short fields: <code>name</code>, <code>value</code> (the value you used), <code>controls</code> (what it controls), <code>too_high</code> (what goes wrong if it is too large, or too many), <code>too_low</code>.</p>
+<p><strong>Marks:</strong> 2 for all nine rows with the correct values, 6 for correct explanations (about 0.7 per row), 2 for pointing to evidence from your own runs in at least two rows (for example, "my loss curve flattens by step 80, so more epochs would not help").</p>
+<h3>W5. Hyperparameter experiment (2.2, 7 marks, at most 150 words)</h3>
+<p>Pick <strong>one</strong> hyperparameter of the <strong>LoRA</strong> run: <code>learning_rate</code>, <code>r</code> or <code>epochs</code>. Keep everything else the same and train two more LoRA models with two other values, so that you have <strong>three</strong> runs including your main one. These runs may use values outside the allowed ranges in 3.5.</p>
+<p>Suggested values: learning rate <code>2e-5</code>, <code>2e-4</code>, <code>2e-3</code>; or <code>r</code> 2, 16, 64; or epochs 1, 2, 4.</p>
+<p><strong>Write your hypothesis before you run the experiment</strong> (what you expect and why, in <code>hp_experiment.hypothesis</code>). Then report for each run the final training loss, <code>exact_match</code> on <code>test_id</code>, and <code>general_acc</code>.</p>
+<p><strong>Marks:</strong> 2 for a hypothesis that gives a direction and a reason, 5 for an interpretation that uses your three runs' numbers. If your result contradicts your hypothesis, say so and explain; that earns full marks.</p>
+<h3>W6. What tuning changed (3.2, 6 marks, at most 150 words)</h3>
+<p>Using the side-by-side outputs, describe what the <strong>original</strong> model does differently from the <strong>FFT</strong> and <strong>LoRA</strong> models. Quote at least two raw outputs. Say which error labels disappeared after tuning, which remained, and whether the two tuned models differ from each other. Mention what happened on the two <code>general</code> inputs.</p>
+<h3>W7. Where the tuned models still fail (3.4, 7 marks, at most 150 words)</h3>
+<ul>
+<li>Show at least three outputs from a tuned model that are wrong (from <code>test_ood</code> if you can; otherwise <code>test_id</code>). Give each its error label.</li>
+<li>Explain why you think each one failed.</li>
+<li>Quote the <code>test_id</code> and <code>test_ood</code> <code>exact_match</code> for FFT and LoRA, and the gap between them. Say what the gap suggests.</li>
+<li>Quote <code>general_acc</code> for Base, FFT and LoRA and say what the change suggests about each method.</li>
+</ul>
+<p><strong>Marks:</strong> about 2 for the failure examples and diagnosis, 2.5 for the <code>test_id</code> and <code>test_ood</code> gap, 2.5 for forgetting.</p>
+<h3>W8. Memory, file size and recommendation (4.2, 6 marks, at most 150 words)</h3>
+<ul>
+<li>For each method, compare <code>peak_gpu_gb</code> with <code>predicted_gb</code> and explain the gap.</li>
+<li>Compare the saved file sizes and say why they differ.</li>
+<li>You must tune a 7-billion-parameter model on a single 24 GB GPU for a similar task. Choose FFT, LoRA or QLoRA. Support it with a back-of-envelope calculation using about 16 bytes per parameter for FFT and about 0.5 bytes per parameter for a 4-bit base.</li>
+</ul></div></details><details class="" id="sec-6"><summary><span class="n">6</span><span class="t">What to submit</span></summary><div class="body"><ol>
+<li><code>&lt;student_id&gt;_notebook.ipynb</code> with all outputs visible.</li>
+<li><code>&lt;student_id&gt;_results.json</code>, written by your notebook, following this schema:</li>
+</ol>
+<div class="cb"><pre><code class="language-json">{
+  &quot;student_id&quot;: &quot;string&quot;,
+  &quot;seed&quot;: 123456789,
+  &quot;env&quot;: {&quot;gpu&quot;: &quot;string&quot;, &quot;torch&quot;: &quot;string&quot;, &quot;transformers&quot;: &quot;string&quot;, &quot;trl&quot;: &quot;string&quot;, &quot;peft&quot;: &quot;string&quot;},
+  &quot;data&quot;: {&quot;train&quot;: 1000, &quot;val&quot;: 100, &quot;test_id&quot;: 200, &quot;test_ood&quot;: 100, &quot;general&quot;: 30, &quot;leakage_overlap&quot;: 0},
+  &quot;baseline&quot;: {
+    &quot;test_id&quot;:  {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;test_ood&quot;: {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;general_acc&quot;: 0.0
+  },
+  &quot;full&quot;: {
+    &quot;config&quot;: {&quot;learning_rate&quot;: 1e-5, &quot;epochs&quot;: 2, &quot;effective_batch&quot;: 16, &quot;loss_mask_verified&quot;: true},
+    &quot;test_id&quot;:  {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;test_ood&quot;: {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;general_acc&quot;: 0.0,
+    &quot;resources&quot;: {&quot;trainable_params&quot;: 0, &quot;total_params&quot;: 0, &quot;predicted_gb&quot;: 0.0,
+                  &quot;peak_gpu_gb&quot;: 0.0, &quot;train_seconds&quot;: 0.0, &quot;saved_mb&quot;: 0.0},
+    &quot;loss_history&quot;: [[10, 0.0], [20, 0.0]]
+  },
+  &quot;lora&quot;: {
+    &quot;config&quot;: {&quot;r&quot;: 16, &quot;alpha&quot;: 32, &quot;dropout&quot;: 0.05, &quot;target_modules&quot;: &quot;all-linear&quot;,
+               &quot;learning_rate&quot;: 2e-4, &quot;epochs&quot;: 2, &quot;effective_batch&quot;: 16, &quot;loss_mask_verified&quot;: true},
+    &quot;test_id&quot;:  {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;test_ood&quot;: {&quot;strict_valid&quot;: 0.0, &quot;field_acc&quot;: 0.0, &quot;exact_match&quot;: 0.0},
+    &quot;general_acc&quot;: 0.0,
+    &quot;resources&quot;: {&quot;trainable_params&quot;: 0, &quot;total_params&quot;: 0, &quot;predicted_gb&quot;: 0.0,
+                  &quot;peak_gpu_gb&quot;: 0.0, &quot;train_seconds&quot;: 0.0, &quot;saved_mb&quot;: 0.0},
+    &quot;loss_history&quot;: [[10, 0.0], [20, 0.0]]
+  },
+  &quot;hp_experiment&quot;: {
+    &quot;parameter&quot;: &quot;learning_rate&quot;,
+    &quot;hypothesis&quot;: &quot;text written before running&quot;,
+    &quot;runs&quot;: [
+      {&quot;value&quot;: 2e-5, &quot;final_train_loss&quot;: 0.0, &quot;test_id_exact_match&quot;: 0.0, &quot;general_acc&quot;: 0.0},
+      {&quot;value&quot;: 2e-4, &quot;final_train_loss&quot;: 0.0, &quot;test_id_exact_match&quot;: 0.0, &quot;general_acc&quot;: 0.0},
+      {&quot;value&quot;: 2e-3, &quot;final_train_loss&quot;: 0.0, &quot;test_id_exact_match&quot;: 0.0, &quot;general_acc&quot;: 0.0}
+    ]
+  },
+  &quot;side_by_side&quot;: [
+    {&quot;id&quot;: &quot;test_id[0]&quot;, &quot;prompt&quot;: &quot;text&quot;, &quot;gold&quot;: {&quot;order_id&quot;: &quot;1234&quot;},
+     &quot;base&quot;: &quot;raw output&quot;, &quot;full&quot;: &quot;raw output&quot;, &quot;lora&quot;: &quot;raw output&quot;,
+     &quot;labels&quot;: {&quot;base&quot;: &quot;extra_text&quot;, &quot;full&quot;: &quot;ok&quot;, &quot;lora&quot;: &quot;ok&quot;}}
+  ],
+  &quot;written&quot;: {
+    &quot;w1_task&quot;: &quot;text&quot;,
+    &quot;w2_splits&quot;: &quot;text&quot;,
+    &quot;w3_loss_mask&quot;: &quot;text&quot;,
+    &quot;w4_hp_table&quot;: [
+      {&quot;name&quot;: &quot;learning_rate&quot;, &quot;value&quot;: &quot;1e-5&quot;, &quot;controls&quot;: &quot;text&quot;, &quot;too_high&quot;: &quot;text&quot;, &quot;too_low&quot;: &quot;text&quot;}
+    ],
+    &quot;w5_hp_experiment&quot;: &quot;text&quot;,
+    &quot;w6_comparison&quot;: &quot;text&quot;,
+    &quot;w7_failures&quot;: &quot;text&quot;,
+    &quot;w8_resources&quot;: &quot;text&quot;
+  }
+}
+</code></pre></div>
+<p>Notes:
+- <code>side_by_side</code> has exactly 7 entries, with the ids from section 3.7. For the two <code>general</code> entries, <code>gold</code> is the expected answer as a string.
+- The middle <code>runs</code> entry in <code>hp_experiment</code> should be your main LoRA run's value. The <code>value</code> can be a number or a string.
+- <code>w4_hp_table</code> has the nine rows named in W4.
+- All metric values are fractions between 0 and 1. <code>loss_history</code> is a list of <code>[step, train_loss]</code> pairs. Convert NumPy numbers to plain Python numbers before saving.</p></div></details><details class="" id="sec-7"><summary><span class="n">7</span><span class="t">Optional bonus: DPO (up to +10 marks)</span><span class="badge mono">+10</span></summary><div class="body"><p>Add a short preference-tuning experiment. Bonus marks are added to your total, which is capped at 100, so they can make up for marks lost elsewhere.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do</th>
+<th>Marks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B1</strong></td>
+<td>Build preference data: 600 train pairs and 100 test pairs from <strong>new</strong> examples (same templates T1 to T4). For each pair, <code>chosen</code> is the gold JSON only. <code>rejected</code> is, for half the pairs, the correct JSON wrapped in chatter and a markdown code fence, and for the other half a valid JSON with two fields corrupted.</td>
+<td>3</td>
+</tr>
+<tr>
+<td><strong>B2</strong></td>
+<td>Train with DPO on the <strong>base</strong> model using LoRA (same adapter settings as the main LoRA run), 1 epoch, learning rate <code>5e-5</code>, for <strong>β = 0.1</strong> and <strong>β = 0.5</strong>. For each β, report preference accuracy on the 100 test pairs (the share where the tuned model rates the chosen answer higher than the rejected one), plus <code>strict_valid</code>, <code>exact_match</code> on <code>test_id</code>, and <code>general_acc</code>.</td>
+<td>4</td>
+</tr>
+<tr>
+<td><strong>B3</strong></td>
+<td>In at most 5 sentences, explain how β changed the results, citing your numbers. Which setting stayed closer to the base model, and what is your evidence?</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Add a <code>"bonus_dpo"</code> entry to <code>results.json</code>:</p>
+<div class="cb"><pre><code class="language-json">&quot;bonus_dpo&quot;: {
+  &quot;beta_0.1&quot;: {&quot;pref_accuracy&quot;: 0.0, &quot;strict_valid&quot;: 0.0, &quot;exact_match&quot;: 0.0, &quot;general_acc&quot;: 0.0},
+  &quot;beta_0.5&quot;: {&quot;pref_accuracy&quot;: 0.0, &quot;strict_valid&quot;: 0.0, &quot;exact_match&quot;: 0.0, &quot;general_acc&quot;: 0.0},
+  &quot;interpretation&quot;: &quot;text&quot;
+}
+</code></pre></div></div></details><details class="" id="sec-8"><summary><span class="n">8</span><span class="t">Academic integrity</span></summary><div class="body"><ul>
+<li>The work is individual. Discussing ideas is fine. Sharing code or results is not.</li>
+<li>Your <code>results.json</code> carries your seed, so your numbers will be checked against it.</li>
+<li>Your written answers must be in your own words. Answers that repeat the wording of this brief or the hints will not earn marks for understanding.</li>
+<li>If you use an AI assistant or any outside code, state where in a markdown cell at the top of your notebook. You are still responsible for understanding and explaining every number you report.</li>
+</ul></div></details></div></div></section><section class="panel" id="p-hints" role="tabpanel" hidden><div class="card"><div class="card-c body"><p>These hints give you a direction, not a finished notebook. The code fragments are <strong>sketches</strong>, not complete programs. The hints also do not give the answers to the written questions. They only suggest what to look at.</p>
+<blockquote>
+<p><strong>Version warning.</strong> TRL and PEFT change their argument names between releases. If a fragment fails with an unexpected-argument error, read the documentation for the version you installed. Print your versions at the start of your notebook so you know which that is.</p>
+</blockquote></div></div><div class="card"><div class="acc" style=""><details class="" open><summary><span class="t">General workflow</span></summary><div class="body"><ol>
+<li><strong>Develop small, then scale.</strong> Use about 50 training examples and 20 test examples while you debug. Switch to the full sizes only when everything runs.</li>
+<li><strong>Write functions once and reuse them.</strong> You will call the same evaluation function for the base model, FFT, LoRA and the experiment runs, and the same measurement code for every training run.</li>
+<li><strong>Save <code>results.json</code> after each part.</strong> Colab can disconnect without warning.</li>
+<li><strong>Free GPU memory between runs.</strong> Before loading the next model, delete the previous model and trainer, then run <code>gc.collect()</code> and <code>torch.cuda.empty_cache()</code>.</li>
+<li><strong>Write your answers while the numbers are fresh.</strong> Put each written answer in a markdown cell right after the code that produced the numbers, then copy it into <code>results.json</code>.</li>
+</ol></div></details><details class=""><summary><span class="t">Part 1: task and data</span></summary><div class="body"><p><strong>Installing.</strong> Install <code>trl</code> and <code>peft</code> in the first cell, before importing <code>transformers</code>. If Colab asks you to restart the runtime, do so, then continue from the next cell.</p>
+<p><strong>Printing versions.</strong></p>
+<div class="cb"><pre><code class="language-python">import torch, transformers, trl, peft
+print(torch.cuda.get_device_name(0), torch.__version__, transformers.__version__, trl.__version__, peft.__version__)
+</code></pre></div>
+<p><strong>Random numbers.</strong> Create one <code>random.Random(seed)</code> object per split (for example <code>Random(seed + 1)</code> for train, <code>seed + 2</code> for test) instead of using the global generator. Then changing the size of one split does not change the others.</p>
+<p><strong>Generator design.</strong> Write one function that takes a random generator and a template id and returns <code>(text, gold_dict)</code>. Store the templates as format strings and call <code>.format(**fields)</code>.</p>
+<p><strong>No leakage.</strong> Collect train texts in a <code>set</code>. When generating test examples, regenerate any whose text is already in that set. Afterwards compute the overlap with <code>len(train_texts &amp; test_texts)</code> and store it as <code>leakage_overlap</code>.</p>
+<p><strong>Keep the orders the brief asks for.</strong> <code>test_ood</code> has the 50 T5 examples first and then the 50 T6 examples, with no shuffling. The general probe has the 20 arithmetic questions first, then the 10 capitals. You need these orders for the fixed comparison set.</p>
+<p><strong>Gold JSON order.</strong> Build the gold dict with keys in the required order. <code>json.dumps(gold)</code> keeps insertion order.</p>
+<p><strong>Thinking about W1 and W2.</strong> Before you write, try these on your own data:
+- Print one example per template. What changes between templates? What stays the same?
+- Make up three bad outputs by hand: one with extra words around the JSON, one with a wrong city, one with the right data but a wrong key name. Which metric does each one fail?
+- Ask yourself: if the model only memorised the four training templates, which test set would show it?</p></div></details><details class=""><summary><span class="t">Evaluation function</span></summary><div class="body"><p>Write <strong>one</strong> function, something like <code>evaluate(model, tokenizer, examples)</code>, that returns the three metrics and, if you want, the raw outputs. You will reuse it many times.</p>
+<p><strong>Generation details that commonly go wrong</strong>
+- Set <code>tokenizer.padding_side = "left"</code> before batched generation. Right padding gives garbage output.
+- Build prompts with <code>tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)</code>.
+- Decode <strong>only the new tokens</strong>: slice <code>output_ids[:, input_len:]</code>.
+- Use <code>model.eval()</code> and <code>torch.inference_mode()</code>.
+- A batch of 16 to 32 prompts is a reasonable size on a T4.</p>
+<p><strong>Parsing</strong></p>
+<div class="cb"><pre><code class="language-python">import re, json
+m = re.search(r&quot;\{.*?\}&quot;, output, re.S)       # first {...} block
+try:
+    pred = json.loads(m.group(0)) if m else None
+except json.JSONDecodeError:
+    pred = None
+</code></pre></div>
+<p>For <code>strict_valid</code>, call <code>json.loads(output.strip())</code> on the whole output and check the result is a <code>dict</code>.</p>
+<p><strong>General probe scoring.</strong> For numbers use a word-boundary regex such as <code>rf"\b{answer}\b"</code> so that <code>85</code> does not match <code>185</code>. For cities lower-case both sides.</p>
+<p><strong>Keep the raw outputs.</strong> Return the generated text for every example, not only the scores. You need it for the side-by-side comparison and for the failure analysis.</p></div></details><details class=""><summary><span class="t">Part 2: training and hyperparameters</span></summary><div class="body"><p><strong>Data format for TRL.</strong> TRL accepts a "conversational prompt and completion" format, where the prompt and the completion are both lists of messages:</p>
+<div class="cb"><pre><code class="language-python">{&quot;prompt&quot;:     [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: instruction}],
+ &quot;completion&quot;: [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: json_string}]}
+</code></pre></div>
+<p>Build a <code>datasets.Dataset</code> from a list of such dicts. With this format, recent TRL versions compute the loss on the completion only. <strong>Check this yourself</strong> (below) because it depends on your version and settings.</p>
+<p><strong>Proving the loss mask.</strong> Take one batch from <code>trainer.get_train_dataloader()</code>. Positions with label <code>-100</code> are ignored by the loss. Decode only the tokens where the label is not <code>-100</code>:</p>
+<div class="cb"><pre><code class="language-python">batch = next(iter(trainer.get_train_dataloader()))
+graded = batch[&quot;labels&quot;][0][batch[&quot;labels&quot;][0] != -100]
+print(tokenizer.decode(graded))
+</code></pre></div>
+<p>You should see the JSON followed by the end-of-turn token, and nothing from the prompt. If you see the whole conversation, the mask is off. Look for a completion-only-loss option in the config. For W3, also print the full decoded input once so you can compare.</p>
+<p><strong>Effective batch size 16.</strong> <code>per_device_train_batch_size × gradient_accumulation_steps = 16</code>. If you run out of memory with a per-device batch of 8, use 4 and accumulate 4.</p>
+<p><strong>Logging.</strong> Set a logging interval of 10 steps. After training, the logged values are in <code>trainer.state.log_history</code>: entries with a <code>"loss"</code> key are training loss, and entries with <code>"eval_loss"</code> are validation loss.</p>
+<p><strong>LoRA with PEFT.</strong> The configuration you need has <code>r</code>, <code>lora_alpha</code>, <code>lora_dropout</code>, <code>target_modules</code> and <code>task_type="CAUSAL_LM"</code>. For "all linear layers" PEFT accepts a special string value for <code>target_modules</code>. Look it up in the PEFT documentation. You can pass the config to the trainer or wrap the model yourself.</p>
+<p><strong>Precision.</strong> Load the model with <code>torch_dtype=torch.float32</code>. Keep <code>fp16</code> and <code>bf16</code> off in the training arguments.</p>
+<p><strong>Writing the hyperparameter table (W4).</strong>
+- For each row, give the value you used, say in one sentence what the setting does, and describe something you would actually see if it were too high and if it were too low. For example, "the loss spikes" or "the model forgets how to answer arithmetic" is easy to check. "Training gets worse" is too vague to check.
+- For <code>lora_alpha</code>, look up how alpha and r are combined into one scaling factor, and say what that factor multiplies.
+- For <code>max_length</code>, think about what happens to a long example that is cut off, and how it affects the loss mask.
+- Back at least two rows with something you saw in your own runs: a loss curve, a metric, or a memory number.</p>
+<p><strong>Designing the experiment (W5).</strong>
+- Change <strong>one</strong> thing. If you change the learning rate, keep <code>r</code>, <code>alpha</code>, epochs and the data fixed.
+- Your main LoRA run is one of the three runs. You only train two more.
+- Write the hypothesis in a markdown cell <strong>before</strong> you run the new training. Say which direction you expect for loss, <code>exact_match</code> and <code>general_acc</code>, and why.
+- One seed per run means small differences (a point or two) may be noise. Say so if your differences are that small.
+- A loop over the two extra values is fine, as long as you free memory between runs.</p></div></details><details class=""><summary><span class="t">Part 3: comparing original and tuned outputs</span></summary><div class="body"><p><strong>Build the comparison set once.</strong> Make a list of the seven inputs from section 3.7 of the brief and a function that generates for one model. Run it for the base model before you train, and keep the raw outputs. For FFT and LoRA, generate right after each model is trained, since you will free the models.</p>
+<p><strong>Labelling the 21 outputs.</strong> Print each output with <code>repr(output)</code> so you can see newlines, spaces and code fences. Then go through the label list in order: if it is not valid JSON, is it cut off? Is it wrapped in a code fence? Does it contain text outside the JSON? If it is a dict, are the keys right, are fields missing, are values wrong? Only if none applies is it <code>ok</code>.</p>
+<p><strong>Writing W6.</strong> Look for patterns across the seven inputs, not just one. Questions to ask yourself:
+- What does the original model add that the task did not ask for?
+- Which labels appear for the base model and not for the tuned models?
+- Are the two tuned models' outputs identical on these inputs? If not, how do they differ?
+- What did each model do on the general questions? What would you expect, given what each method changes in the weights?</p>
+<p><strong>Writing W7.</strong> Filter your <code>test_ood</code> results for <code>exact_match == 0</code> and look at the raw outputs of the tuned models. Compare the failures with the failures of the base model. Are they the same kind? Then put the <code>test_id</code> and <code>test_ood</code> numbers next to each other for each method.</p>
+<p><strong>Figures.</strong>
+- For the loss-curve figure, take <code>(step, loss)</code> pairs from <code>log_history</code> for each method and plot both on the same axes.
+- For the bar chart, use grouped bars with three groups (Base, FFT, LoRA) and a legend for <code>test_id</code> <code>exact_match</code>, <code>test_ood</code> <code>exact_match</code> and <code>general_acc</code>.
+- Label axes, add a title, and make sure the legend does not cover the data.
+- Build the table with a <code>pandas.DataFrame</code> built <strong>from your results dictionary</strong>, not typed by hand.</p></div></details><details class=""><summary><span class="t">Part 4: resource measurements</span></summary><div class="body"><p><strong>Parameters</strong></p>
+<div class="cb"><pre><code class="language-python">trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+total     = sum(p.numel() for p in model.parameters())
+</code></pre></div>
+<p><strong>Peak memory.</strong> Load the model first, then reset the counter, then train:</p>
+<div class="cb"><pre><code class="language-python">torch.cuda.reset_peak_memory_stats()
+t0 = time.time()
+trainer.train()
+train_seconds = time.time() - t0
+peak_gpu_gb = torch.cuda.max_memory_allocated() / 1e9
+</code></pre></div>
+<p>Because the model is already loaded when you reset, the peak includes its weights.</p>
+<p><strong>Predicted memory.</strong> FFT: <code>16 × total / 1e9</code>. LoRA: <code>(4 × base_params + 16 × trainable) / 1e9</code>, where <code>base_params</code> is <code>total − trainable</code>.</p>
+<p><strong>Thinking about W8.</strong> What does the prediction count, and what does it leave out? Think about what else has to be in GPU memory during a training step. Look at the size of the model's vocabulary, and think about what the final layer produces for every token in the batch.</p>
+<p><strong>Saved size.</strong> Save the full model with <code>trainer.save_model(dir)</code>. Save LoRA with <code>model.save_pretrained(dir)</code>, which writes only the adapter. Then add up file sizes:</p>
+<div class="cb"><pre><code class="language-python">size_mb = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(path) for f in fs) / 1e6
+</code></pre></div>
+<p><strong>The 7B calculation.</strong> Write the arithmetic out: parameters × bytes per parameter for each option, compared with 24 GB. Then say what is still missing from your estimate (activations, the adapter, optimizer state for the adapter).</p></div></details><details class=""><summary><span class="t">Part 5: submission</span></summary><div class="body"><ul>
+<li><strong>Reproducibility.</strong> Use <strong>Runtime → Restart session and run all</strong> once at the end. Compare the new <code>exact_match</code> values with the ones you reported. Small differences are normal on GPUs.</li>
+<li><strong><code>results.json</code>.</strong> Build one dictionary as you go and call <code>json.dump(results, f, indent=2)</code>. NumPy numbers are not JSON serializable, so wrap them in <code>float()</code> or <code>int()</code>.</li>
+<li><strong>No hand-typed numbers.</strong> Every number in your table, figures and <code>results.json</code> should come from a variable. Numbers inside your written answers should match the table.</li>
+<li><strong>Check your own JSON.</strong> Reload the file and confirm that <code>side_by_side</code> has seven items, every label is from the allowed list, and <code>w4_hp_table</code> has nine rows.</li>
+</ul></div></details><details class=""><summary><span class="t">Optional bonus: DPO</span></summary><div class="body"><ul>
+<li><strong>Pair format.</strong> <code>prompt</code>, <code>chosen</code> and <code>rejected</code> columns. With the conversational format, each is a list of messages.</li>
+<li><strong>Rejected answers.</strong> For the format-wrong half, wrap the correct JSON, for example: some friendly sentence, then a markdown code fence containing the JSON, then another sentence. For the content-wrong half, copy the gold dict and change two fields to other valid values.</li>
+<li><strong>The reference model.</strong> When you train a LoRA adapter with DPO and do not pass a reference model, the library uses the same base with the adapter switched off as the reference. That is why it needs no extra memory.</li>
+<li><strong>β.</strong> Pass it in the DPO config. Train two separate runs, starting each from a freshly loaded base model.</li>
+<li><strong>Preference accuracy.</strong> Evaluating the trainer on your test pairs usually logs a "rewards accuracy" value, which is the share of pairs where the chosen answer's implicit reward is higher. The exact name depends on your version. You can also compute it yourself from log-probabilities.</li>
+<li><strong>Measuring drift.</strong> Re-run your general probe after each DPO run. A model that moved further from the base will usually show a larger change.</li>
+</ul></div></details><details class=""><summary><span class="t">Common mistakes</span></summary><div class="body"><div class="tw"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Symptom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Right padding during generation</td>
+<td>Outputs are nonsense or empty</td>
+</tr>
+<tr>
+<td>Loss computed on the prompt as well</td>
+<td>Training works but loss starts lower and the mask check fails</td>
+</tr>
+<tr>
+<td>End-of-turn token missing from the graded tokens</td>
+<td>The tuned model answers correctly and then keeps writing</td>
+</tr>
+<tr>
+<td>Test examples that also appear in train</td>
+<td>Suspiciously perfect scores</td>
+</tr>
+<tr>
+<td>Shuffling <code>test_ood</code> or the general probe</td>
+<td>The fixed comparison ids no longer point at the right templates</td>
+</tr>
+<tr>
+<td>Comparing methods on different data or epochs</td>
+<td>Results are not comparable</td>
+</tr>
+<tr>
+<td>Changing two hyperparameters in the experiment</td>
+<td>The result cannot be explained</td>
+</tr>
+<tr>
+<td>Writing the hypothesis after seeing the results</td>
+<td>Lost marks for the hypothesis</td>
+</tr>
+<tr>
+<td>Not freeing the previous model before loading the next</td>
+<td>Out-of-memory error on the T4</td>
+</tr>
+<tr>
+<td>Forgetting <code>model.eval()</code> for evaluation</td>
+<td>Slightly random metrics from dropout</td>
+</tr>
+<tr>
+<td>Typing numbers by hand into the table</td>
+<td>Lost marks in 5.2, and mismatches with <code>results.json</code></td>
+</tr>
+<tr>
+<td>Writing answers that restate definitions without your numbers</td>
+<td>Lost marks for understanding</td>
+</tr>
+</tbody>
+</table></div></div></details></div></div></section></main>
+</div>
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var panels=[].slice.call(document.querySelectorAll('.panel'));
+  function show(id){
+    var found=tabs.some(function(t){return t.dataset.tab===id;});
+    if(!found)id=tabs[0].dataset.tab;
+    tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab===id);});
+    panels.forEach(function(p){p.hidden=p.id!=='p-'+id;});
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){location.hash=t.dataset.tab;});});
+  window.addEventListener('hashchange',function(){show(location.hash.slice(1));});
+  show(location.hash.slice(1));
+  function setAll(open){panels.forEach(function(p){if(!p.hidden)p.querySelectorAll('.acc details').forEach(function(d){d.open=open;});});}
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+  document.querySelectorAll('[data-open]').forEach(function(b){b.addEventListener('click',function(){
+    var d=document.getElementById(b.dataset.open); if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'});}
+  });});
+  document.querySelectorAll('.cb').forEach(function(cb){
+    var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',function(){
+      var pre=cb.querySelector('pre');
+      function sel(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';}
+      try{navigator.clipboard.writeText(pre.innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);},sel);}catch(e){sel();}
+    });
+    cb.appendChild(b);
+  });
+})();
+</script>

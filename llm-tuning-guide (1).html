@@ -1,0 +1,2191 @@
+<title>Tuning Language Models</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky tab bar, one panel per topic, a working demo and a quiz in every panel.
+   Tabs split into methods (what the model learns from) and update styles (how weights change).
+   Color carries meaning: teal = trained or correct, grey dashes = frozen or ignored, orange = loss or wrong. */
+:root {
+  --font-display: 'Bricolage Grotesque', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bg: #F1F4F7;
+  --surface: #FFFFFF;
+  --surface-2: #E6ECF1;
+  --fg: #13202C;
+  --muted: #52636F;
+  --line: #D0D9E1;
+  --accent: #0D7566;
+  --accent-soft: #D3EEE8;
+  --on-accent: #FFFFFF;
+  --loss: #B8400A;
+  --loss-soft: #FBE3D6;
+  --neutral-bar: #73848F;
+  --c1: #0D7566;
+  --c2: #3A6EA5;
+  --c3: #B07D12;
+  --c4: #5E7180;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D151C; --surface: #15212B; --surface-2: #1E2C38; --fg: #E7EEF4; --muted: #9BAAB8;
+    --line: #2B3A48; --accent: #43C6AC; --accent-soft: #12372F; --on-accent: #06211C;
+    --loss: #FF9A70; --loss-soft: #3A2218; --neutral-bar: #6F8395;
+    --c1: #43C6AC; --c2: #7BA7E0; --c3: #E0B452; --c4: #8FA3B1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D151C; --surface: #15212B; --surface-2: #1E2C38; --fg: #E7EEF4; --muted: #9BAAB8;
+  --line: #2B3A48; --accent: #43C6AC; --accent-soft: #12372F; --on-accent: #06211C;
+  --loss: #FF9A70; --loss-soft: #3A2218; --neutral-bar: #6F8395;
+  --c1: #43C6AC; --c2: #7BA7E0; --c3: #E0B452; --c4: #8FA3B1;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.page {
+  max-width: 62rem; margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 5rem;
+}
+
+/* Hero */
+.eyebrow { font: 500 .78rem/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+h1 { font-family: var(--font-display); font-weight: 750; font-size: clamp(2.5rem, 8vw, 4.6rem); line-height: 1; letter-spacing: -.03em; margin: 0 0 1.25rem; text-wrap: balance; }
+.lede { font-size: 1.15rem; max-width: 42rem; margin: 0; color: var(--muted); }
+.lede b { color: var(--fg); font-weight: 600; }
+
+/* Top-level tabs */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); margin-top: 2rem; }
+.navtabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.navtabs::-webkit-scrollbar { display: none; }
+.ntab { flex: none; border: 0; background: transparent; color: var(--muted); padding: .85rem .95rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.ntab:hover { color: var(--fg); }
+.ntab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.ntab:focus-visible { outline-offset: -3px; }
+.navsep { flex: none; width: 1px; background: var(--line); margin: .8rem .45rem; }
+#panels { scroll-margin-top: calc(3.4rem + env(safe-area-inset-top, 0px)); }
+.panel > .sec:first-child { margin-top: 2.25rem; }
+
+/* Sections */
+.sec { margin-top: 4.5rem; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -.015em; margin: 0 0 .75rem; text-wrap: balance; }
+.sub { font-family: var(--font-display); font-size: 1.2rem; font-weight: 650; margin: 2.25rem 0 .6rem; }
+.intro { max-width: 42rem; margin: 0 0 1.5rem; }
+.note { color: var(--muted); font-size: .9rem; margin: 1rem 0 0; max-width: 42rem; }
+.note code, .intro code { font-family: var(--font-mono); font-size: .85em; background: var(--surface-2); padding: .1em .35em; border-radius: 4px; }
+.widget { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; min-width: 0; }
+.label { font: 500 .72rem/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.gorow { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .9rem; }
+.golink { background: none; border: 0; color: var(--accent); padding: .2rem 0; cursor: pointer; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+/* The whole picture */
+.map { display: flex; flex-direction: column; gap: .75rem; }
+.map-base, .map-out { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: .9rem 1.1rem; text-align: center; }
+.map-out { border-color: var(--accent); background: var(--accent-soft); }
+.map-base b, .map-out b { display: block; font: 700 1.15rem var(--font-display); }
+.map-base span, .map-out span { color: var(--muted); font-size: .92rem; }
+.map-out span { color: var(--fg); }
+.map-arrow { text-align: center; color: var(--muted); font: 500 1.4rem/1 var(--font-mono); }
+.map-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .75rem; align-items: start; }
+.map-col { display: grid; gap: .5rem; min-width: 0; align-content: start; }
+.map-head { padding: 0 .1rem .35rem; }
+.map-head h3 { font: 700 1.3rem/1.2 var(--font-display); margin: .25rem 0 .1rem; }
+.map-head p { margin: 0; color: var(--muted); font-size: .92rem; }
+.map-card { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: .7rem .85rem; cursor: pointer; display: grid; gap: .15rem; min-width: 0; }
+.map-card:hover { border-color: var(--accent); }
+.map-card b { font-size: 1rem; }
+.map-card span { color: var(--muted); font-size: .9rem; }
+.map-card i { font: normal 400 .75rem/1.4 var(--font-mono); color: var(--accent); }
+.map-plus { align-self: center; font: 500 1.6rem var(--font-mono); color: var(--muted); }
+.map-note { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
+@media (max-width: 40rem) {
+  .map-cols { grid-template-columns: minmax(0, 1fr); }
+  .map-plus { justify-self: center; }
+}
+
+/* Pipeline tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; background: var(--surface-2); padding: .25rem; border-radius: 8px; width: fit-content; max-width: 100%; }
+.tab { border: 0; background: transparent; color: var(--muted); padding: .5rem .9rem; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: .92rem; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+
+/* Segmented radios */
+fieldset { border: 0; padding: 0; margin: 1.25rem 0 0; min-width: 0; }
+fieldset:first-child { margin-top: 0; }
+legend { padding: 0; margin-bottom: .5rem; }
+.seg { display: flex; flex-wrap: wrap; gap: .25rem; background: var(--surface-2); padding: .25rem; border-radius: 8px; width: fit-content; max-width: 100%; }
+.seg label { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: block; padding: .45rem .8rem; border-radius: 6px; color: var(--muted); font: 500 .88rem var(--font-mono); }
+.seg input:checked + span { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Example comparison */
+.pbox { margin: .4rem 0 0; background: var(--surface-2); border-radius: 8px; padding: .8rem 1rem; font: 400 .9rem/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.outgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-top: 1.1rem; }
+.outcard { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; background: var(--surface); min-width: 0; }
+.outcard.tuned { border-color: var(--accent); }
+.say { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.why { margin: .6rem 0 0; color: var(--muted); font-size: .92rem; }
+
+/* Facts */
+.facts { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0; margin: 1.25rem 0 0; }
+.facts dt, .facts dd { padding: .7rem 0; border-top: 1px solid var(--line); margin: 0; }
+.facts dt { font: 500 .72rem/1.6 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-right: 1rem; }
+@media (max-width: 34rem) {
+  .facts { grid-template-columns: 1fr; }
+  .facts dt { padding-bottom: 0; }
+  .facts dd { border-top: 0; padding-top: .15rem; }
+}
+
+/* Result card */
+.result { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.result h3 { font: 700 1.5rem/1.2 var(--font-display); margin: 0; }
+
+/* Tokens, chips */
+.tok-row { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 1.1rem; }
+.tok { font: 400 .85rem/1.2 var(--font-mono); padding: .35rem .5rem; border-radius: 5px; border: 1px solid; transition: background .2s, border-color .2s, color .2s; }
+.tok.trained { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.tok.masked { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.switch { display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; margin-bottom: 1.25rem; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .knob { width: 2.6rem; height: 1.5rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); position: relative; flex: none; transition: background .2s; }
+.switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+.switch input:checked + .knob { background: var(--accent-soft); border-color: var(--accent); }
+.switch input:checked + .knob::after { transform: translateX(1.1rem); background: var(--accent); }
+.switch input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cells { display: flex; gap: 3px; margin: .5rem 0 .4rem; }
+.cells i { flex: 1; height: 12px; border-radius: 2px; background: var(--surface-2); transition: background .2s; }
+.cells i.on { background: var(--accent); }
+.count { margin: 0; font-size: .95rem; }
+.count b { font-family: var(--font-mono); }
+
+/* Method flow */
+.flow { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; counter-reset: step; }
+.flow li { counter-increment: step; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: .85rem; min-width: 0; }
+.flow li:last-child { border-color: var(--accent); }
+.flow li::before { content: counter(step); display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); font: 500 .75rem var(--font-mono); margin-bottom: .5rem; }
+.flow b { display: block; font-weight: 600; margin-bottom: .2rem; }
+.flow span { display: block; color: var(--muted); font-size: .9rem; }
+
+/* Demo layout */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.75rem; }
+.ctx { font-family: var(--font-mono); font-size: .85rem; margin: .4rem 0 1rem; color: var(--muted); overflow-wrap: anywhere; }
+.ctx b { color: var(--accent); font-weight: 500; }
+.prob { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 3.6rem; gap: .7rem; align-items: center; padding: .28rem 0; }
+.prob .t { font-family: var(--font-mono); font-size: .88rem; }
+.prob .t.target { color: var(--accent); font-weight: 500; }
+.prob .v { font-family: var(--font-mono); font-size: .85rem; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.bar > span { display: block; height: 100%; min-width: 2px; background: var(--neutral-bar); }
+.bar > span.hit { background: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; margin-top: 1.4rem; }
+.btn { border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); padding: .45rem .9rem; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: .9rem; }
+.btn:hover { border-color: var(--muted); }
+input[type=range] { flex: 1 1 10rem; min-width: 0; accent-color: var(--accent); }
+.readout { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-top: 1.1rem; }
+.readout div { min-width: 0; }
+.readout .big { font: 600 1.6rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.readout .big.loss { color: var(--loss); }
+.chartbox { min-width: 0; }
+.chartbox svg { display: block; width: 100%; height: auto; max-width: 28rem; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.ax { fill: var(--muted); font: 11px var(--font-mono); }
+.curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.curve.dim { stroke: var(--neutral-bar); opacity: .6; }
+.area { fill: var(--accent-soft); opacity: .8; }
+.cursor { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; }
+.zone { fill: var(--accent-soft); opacity: .55; }
+.formula { font-family: var(--font-mono); font-size: .9rem; background: var(--surface-2); border-radius: 8px; padding: .9rem 1rem; margin: 0 0 1.5rem; max-width: 42rem; overflow-x: auto; }
+.lossref { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-family: var(--font-mono); font-size: .85rem; color: var(--muted); margin: 1rem 0 0; }
+.lossref b { color: var(--loss); font-weight: 500; }
+.slide { display: grid; gap: .4rem; margin-bottom: 1rem; }
+.slide label { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; }
+.slide output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.slide input { width: 100%; }
+.slide .hint { color: var(--muted); font-size: .85rem; }
+.status { margin: 1rem 0 0; font-size: .92rem; min-height: 3.3em; }
+.st-ok { color: var(--accent); font-weight: 600; }
+.st-no { color: var(--loss); font-weight: 600; }
+.presets { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.25rem; }
+
+/* Preference pair and rollout */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.pcard { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; background: var(--surface); min-width: 0; }
+.pcard.good { border-color: var(--accent); }
+.pcard.bad { border-color: var(--loss); }
+.pcard p { margin: .4rem 0 0; overflow-wrap: anywhere; }
+.pcard code, .say code { font-family: var(--font-mono); font-size: .88em; }
+.rollout { border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; margin: 1.25rem 0 1.5rem; background: var(--surface-2); }
+
+/* GRPO */
+.grow { display: grid; grid-template-columns: minmax(7.2rem, 9rem) minmax(0, 1fr) 3.8rem; gap: .7rem; align-items: center; padding: .22rem 0; }
+.samp { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: .35rem .55rem; font: 400 .82rem var(--font-mono); cursor: pointer; text-align: left; }
+.samp.ok { border-color: var(--accent); background: var(--accent-soft); }
+.samp.bad { border-color: var(--loss); background: var(--loss-soft); }
+.dbar { position: relative; height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.dbar::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); z-index: 1; }
+.dbar i { position: absolute; top: 0; bottom: 0; display: block; transition: width .15s; }
+.dbar i.pos { left: 50%; background: var(--accent); }
+.dbar i.neg { right: 50%; background: var(--loss); }
+.gv { font: 400 .85rem var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* What gets trained */
+.stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; margin: 1rem 0 0; }
+.layer { border: 1px solid var(--line); border-radius: 6px; padding: .55rem .6rem; font: 400 .78rem/1.3 var(--font-mono); background: var(--surface-2); color: var(--muted); min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
+.layer.full { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); }
+.layer .add { background: var(--accent); color: var(--on-accent); border-radius: 4px; padding: .1rem .35rem; font-size: .72rem; width: fit-content; }
+.stackcap { margin: 1.1rem 0 0; }
+
+/* Memory bars */
+.sbar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--surface-2); margin-top: .6rem; }
+.sbar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .85rem; margin-top: .7rem; }
+.legend span::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .4rem; background: var(--sw); vertical-align: -1px; }
+.metric { margin-top: 1.5rem; }
+.metric h3 { font: 600 .95rem var(--font-body); margin: 0 0 .5rem; }
+.mrow { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) minmax(7.5rem, auto); gap: .7rem; align-items: center; padding: .25rem 0; }
+.mrow .who { font: 500 .8rem var(--font-mono); color: var(--muted); }
+.mrow .val { font: 400 .85rem var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.fits { display: grid; grid-template-columns: minmax(3.4rem, auto) repeat(4, minmax(0, 1fr)); gap: .4rem .6rem; font: 400 .82rem var(--font-mono); align-items: center; margin-top: .5rem; }
+.fits .h { color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.fits .y { color: var(--accent); font-weight: 500; }
+.fits .n { color: var(--loss); }
+.fitwrap { overflow-x: auto; }
+.fitwrap .fits { min-width: 22rem; }
+
+/* Adapters and matrices */
+.lora-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.5rem; align-items: center; }
+.lora-top svg, .adp-svg { display: block; width: 100%; height: auto; max-width: 24rem; }
+.m-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+.m-lora { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.m-big { fill: var(--fg); font: 600 22px var(--font-display); }
+.m-small { fill: var(--muted); font: 11px var(--font-mono); }
+.m-op { fill: var(--muted); font: 500 20px var(--font-mono); }
+.arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+.line-only { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+#ah path { fill: var(--muted); }
+.qdot-o { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.qdot-q { fill: var(--accent); }
+.qerr { stroke: var(--loss); stroke-width: 1.5; }
+
+/* Tables, pitfalls, code */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 36rem; }
+th, td { text-align: left; padding: .8rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 .72rem/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td code { font-family: var(--font-mono); font-size: .85em; }
+.gap { margin-top: 1.5rem; }
+.pit { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; margin-top: 2rem; }
+.pit div { border-top: 1px solid var(--line); padding: 1rem 0 1.25rem; min-width: 0; }
+.pit h3 { font: 600 1rem var(--font-display); margin: 0 0 .3rem; }
+.pit p { margin: 0; color: var(--muted); font-size: .95rem; }
+.codehead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; flex-wrap: wrap; }
+pre { margin: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; font: 400 .85rem/1.65 var(--font-mono); }
+
+/* Quiz */
+.q { padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.q:first-child { border-top: 0; padding-top: 0; }
+.q .qtext { margin: 0; font-weight: 600; }
+.opt { display: block; width: 100%; text-align: left; margin-top: .5rem; padding: .65rem .9rem; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; }
+.opt:hover:not(:disabled) { border-color: var(--muted); }
+.opt:disabled { cursor: default; color: var(--fg); }
+.opt.right { border-color: var(--accent); background: var(--accent-soft); }
+.opt.wrong { border-color: var(--loss); background: var(--loss-soft); }
+.q .why { margin: .7rem 0 0; }
+.scorerow { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.score { margin: 0; font: 500 .95rem var(--font-mono); }
+
+.foot { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; max-width: 42rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+
+<main class="page">
+  <header>
+    <p class="eyebrow">A visual guide</p>
+    <h1>Tuning language models</h1>
+    <p class="lede">A pretrained model is good at continuing text. <b>Tuning</b> teaches it to follow instructions, prefer helpful answers and solve problems it can be graded on. The method tabs cover what the model learns from. The FFT and LoRA tabs cover how its weights get updated. Every tab has a demo and a short quiz.</p>
+  </header>
+
+  <nav class="nav" aria-label="Topics">
+    <div class="navtabs" role="tablist" id="nav-tabs">
+      <button class="ntab" role="tab" type="button" id="nt-start" aria-selected="true" aria-controls="pn-start">Start here</button>
+      <span class="navsep" aria-hidden="true"></span>
+      <button class="ntab" role="tab" type="button" id="nt-sft" aria-selected="false" aria-controls="pn-sft">SFT</button>
+      <button class="ntab" role="tab" type="button" id="nt-dpo" aria-selected="false" aria-controls="pn-dpo">DPO</button>
+      <button class="ntab" role="tab" type="button" id="nt-ppo" aria-selected="false" aria-controls="pn-ppo">PPO</button>
+      <button class="ntab" role="tab" type="button" id="nt-grpo" aria-selected="false" aria-controls="pn-grpo">GRPO</button>
+      <span class="navsep" aria-hidden="true"></span>
+      <button class="ntab" role="tab" type="button" id="nt-fft" aria-selected="false" aria-controls="pn-fft">FFT</button>
+      <button class="ntab" role="tab" type="button" id="nt-lora" aria-selected="false" aria-controls="pn-lora">LoRA &amp; QLoRA</button>
+      <span class="navsep" aria-hidden="true"></span>
+      <button class="ntab" role="tab" type="button" id="nt-compare" aria-selected="false" aria-controls="pn-compare">Compare</button>
+    </div>
+  </nav>
+
+  <div id="panels">
+
+  <!-- ============ START HERE ============ -->
+  <div class="panel" id="pn-start" role="tabpanel" aria-labelledby="nt-start">
+
+    <section class="sec" aria-labelledby="h-map">
+      <h2 id="h-map">The whole picture</h2>
+      <p class="intro">A base model can only continue text. Tuning turns it into something useful by making two separate choices. Pick one card from each column. Any pair works together. Click a card to open its tab.</p>
+      <div class="widget">
+        <div class="map">
+          <div class="map-base"><b>Base model</b><span>Continues text. Does not follow instructions yet.</span></div>
+          <div class="map-arrow" aria-hidden="true">↓</div>
+          <div class="map-cols">
+            <div class="map-col">
+              <div class="map-head"><span class="label">Choice 1</span><h3>Method</h3><p>What does the model learn from?</p></div>
+              <button class="map-card" type="button" data-goto="sft"><b>SFT</b><span>Example answers: do it like this.</span><i>extra models: none</i></button>
+              <button class="map-card" type="button" data-goto="dpo"><b>DPO</b><span>Better and worse pairs: this beats that.</span><i>extra models: reference</i></button>
+              <button class="map-card" type="button" data-goto="ppo"><b>PPO</b><span>A score for each answer, with careful steps.</span><i>extra models: reference, reward, value</i></button>
+              <button class="map-card" type="button" data-goto="grpo"><b>GRPO</b><span>A group of attempts, checked and compared.</span><i>extra models: reference (and a reward model if learned)</i></button>
+              <p class="map-note">Usually SFT first, then DPO, PPO or GRPO.</p>
+            </div>
+            <div class="map-plus" aria-hidden="true">+</div>
+            <div class="map-col">
+              <div class="map-head"><span class="label">Choice 2</span><h3>Update style</h3><p>How do the weights change?</p></div>
+              <button class="map-card" type="button" data-goto="fft"><b>FFT</b><span>Change every weight. Most capacity.</span><i>8B model: about 128 GB to train</i></button>
+              <button class="map-card" type="button" data-goto="lora"><b>LoRA</b><span>Train a small add-on. The base stays frozen.</span><i>8B model: about 17 GB to train</i></button>
+              <button class="map-card" type="button" data-goto="lora"><b>QLoRA</b><span>The same add-on on a 4-bit compressed base.</span><i>8B model: about 5 GB to train</i></button>
+              <p class="map-note">Memory covers weights, gradients and optimizer state, before activations.</p>
+            </div>
+          </div>
+          <div class="map-arrow" aria-hidden="true">↓</div>
+          <div class="map-out"><b>Tuned model</b><span>Follows instructions, prefers better answers, solves checkable problems.</span></div>
+        </div>
+      </div>
+      <p class="note">Example: a support bot trained on 2,000 good transcripts is SFT with LoRA. A math model rewarded for correct answers on a big GPU cluster could be GRPO with FFT.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-ex">
+      <h2 id="h-ex">A pretrained model continues text</h2>
+      <p class="intro">Pretraining teaches a model to predict the next piece of text on huge amounts of writing. It does not teach it that your prompt is a request. Pick a prompt and compare what an untuned base model does with what a tuned model does.</p>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Pick a prompt</legend>
+          <div class="seg" id="ex-seg">
+            <label><input type="radio" name="ex" value="0" checked><span>Summarize</span></label>
+            <label><input type="radio" name="ex" value="1"><span>Translate</span></label>
+            <label><input type="radio" name="ex" value="2"><span>Git question</span></label>
+          </div>
+        </fieldset>
+        <div class="label" style="margin-top:1.25rem">Prompt</div>
+        <p class="pbox" id="ex-prompt"></p>
+        <div class="outgrid">
+          <div class="outcard"><div class="label">Base model</div><p class="say" id="ex-base"></p><p class="why" id="ex-base-note"></p></div>
+          <div class="outcard tuned"><div class="label">After tuning</div><p class="say" id="ex-tuned"></p><p class="why" id="ex-tuned-note"></p></div>
+        </div>
+      </div>
+      <p class="note">Outputs are written by hand to show typical behavior. They are not captured from one specific model.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-pipe">
+      <h2 id="h-pipe">Where tuning fits</h2>
+      <p class="intro">Chat models are built in stages. Each later stage uses far less data than the one before it and changes the model's behavior more than its knowledge.</p>
+      <div class="widget">
+        <div class="tabs" role="tablist" aria-label="Training stage" id="pipe-tabs"></div>
+        <dl class="facts" id="pipe-panel" role="tabpanel"></dl>
+        <div class="gorow" id="pipe-go"></div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-mx">
+      <h2 id="h-mx">Two choices that combine freely</h2>
+      <p class="intro">Tuning involves two separate decisions. The <b>method</b> decides what the model learns from. The <b>update style</b> decides which weights change and how much memory that takes. Any method can run with any update style. Try a few combinations.</p>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Method: what it learns from</legend>
+          <div class="seg" id="mx-method">
+            <label><input type="radio" name="mxm" value="sft" checked><span>SFT</span></label>
+            <label><input type="radio" name="mxm" value="dpo"><span>DPO</span></label>
+            <label><input type="radio" name="mxm" value="ppo"><span>PPO</span></label>
+            <label><input type="radio" name="mxm" value="grpo"><span>GRPO</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">Update style: how the weights change</legend>
+          <div class="seg" id="mx-style">
+            <label><input type="radio" name="mxs" value="fft"><span>FFT</span></label>
+            <label><input type="radio" name="mxs" value="lora" checked><span>LoRA</span></label>
+            <label><input type="radio" name="mxs" value="qlora"><span>QLoRA</span></label>
+          </div>
+        </fieldset>
+        <div class="result">
+          <h3 id="mx-title"></h3>
+          <dl class="facts" id="mx-facts"></dl>
+          <div class="gorow" id="mx-go"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-start">
+      <h2 id="h-quiz-start">Check yourself</h2>
+      <div class="widget" id="quiz-start"></div>
+    </section>
+  </div>
+
+  <!-- ============ SFT ============ -->
+  <div class="panel" id="pn-sft" role="tabpanel" aria-labelledby="nt-sft" hidden>
+
+    <section class="sec" aria-labelledby="h-sft">
+      <h2 id="h-sft">Supervised fine-tuning (SFT)</h2>
+      <p class="intro">SFT shows the model a prompt together with the response you want and trains it to reproduce that response. The loss is the same next-token loss used in pretraining, applied to a small set of curated examples. It is usually the first tuning stage.</p>
+      <div class="widget">
+        <div class="label">One round of training</div>
+        <ol class="flow" id="m-flow-sft"></ol>
+        <div class="label" style="margin-top:1.25rem">Models in memory <span style="text-transform:none;letter-spacing:0">(teal: updated, dashed: frozen)</span></div>
+        <div class="tok-row" id="m-chips-sft"></div>
+        <dl class="facts" id="m-facts-sft" style="margin-top:0"></dl>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-data">
+      <h2 id="h-data">What one training example looks like</h2>
+      <p class="intro">Each example becomes one string through a chat template. Special tokens mark who is speaking. The model reads the whole string, but you decide which tokens are graded. Most setups grade only the response.</p>
+      <div class="widget">
+        <label class="switch"><input type="checkbox" id="mask" checked><span class="knob" aria-hidden="true"></span><span>Mask the prompt (grade the response only)</span></label>
+        <div class="label">Prompt side</div>
+        <div class="tok-row" id="row-prompt"></div>
+        <div class="label">Response side</div>
+        <div class="tok-row" id="row-resp"></div>
+        <div class="cells" id="cells" aria-hidden="true"></div>
+        <p class="count" id="count"></p>
+      </div>
+      <p class="note">The end-of-turn token is part of the graded response. That is how the model learns when to stop. Words are shown as whole tokens here. A real tokenizer would split <code>HEAD~1</code> into several pieces.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-train">
+      <h2 id="h-train">What training changes</h2>
+      <p class="intro">Training repeats one small step. Show the model the context, ask for the next token, compare its probabilities with the token in the example, and adjust the weights so that token becomes more likely. The error is the cross-entropy loss, the negative log of the probability given to the correct token.</p>
+      <p class="formula">L = −(1/N) · Σ log P( correct token | everything before it )<br><span style="color:var(--muted)">sum over the N graded tokens</span></p>
+      <div class="widget">
+        <div class="two">
+          <div>
+            <div class="label">Next-token probabilities</div>
+            <p class="ctx">Context ends at <b>&lt;|assistant|&gt;</b>. The example's response starts with <b>Run</b>.</p>
+            <div id="probs"></div>
+            <div class="controls">
+              <button class="btn" id="play" type="button">Play</button>
+              <input type="range" id="steps" min="0" max="300" step="1" value="40" aria-label="Training steps">
+            </div>
+            <div class="readout">
+              <div><div class="label">Step</div><div class="big" id="r-step">40</div></div>
+              <div><div class="label">P(correct)</div><div class="big" id="r-p">0%</div></div>
+              <div><div class="label">Loss</div><div class="big loss" id="r-loss">0</div></div>
+            </div>
+          </div>
+          <div class="chartbox">
+            <div class="label">Loss over training</div>
+            <svg id="tr-chart" viewBox="0 0 360 230" role="img" aria-label="Line chart of loss falling from about 2 to near 0 over 300 training steps"></svg>
+          </div>
+        </div>
+        <p class="lossref"><span>P = 10% → loss <b>2.30</b></span><span>P = 50% → loss <b>0.69</b></span><span>P = 90% → loss <b>0.11</b></span></p>
+      </div>
+      <p class="note">Illustrative numbers for the first response token. A real run averages over many tokens and the curve is noisy.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-set">
+      <h2 id="h-set">Settings and pitfalls</h2>
+      <p class="intro">These are common starting points, not rules. Watch validation loss and adjust. The learning rate depends on the update style, so see the FFT and LoRA tabs.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Typical start</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Learning rate</td><td>Full: <code>1e-5</code> to <code>2e-5</code><br>LoRA: <code>1e-4</code> to <code>2e-4</code></td><td>Size of each weight update. Too high erases pretrained knowledge. Too low learns little.</td></tr>
+            <tr><td>Epochs</td><td>1 to 3</td><td>Passes over the dataset. More passes make memorizing the examples more likely.</td></tr>
+            <tr><td>Effective batch size</td><td>16 to 128 sequences</td><td>Examples per update. Use gradient accumulation when memory is tight.</td></tr>
+            <tr><td>Max sequence length</td><td>Your longest useful example</td><td>Longer sequences cost more memory. Anything beyond the limit is cut off.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pit">
+        <div><h3>Data quality beats quantity</h3><p>The LIMA paper (2023) tuned a 65B model on about 1,000 carefully chosen examples and got strong results. A few hundred clean examples usually beat tens of thousands of noisy ones.</p></div>
+        <div><h3>Overfitting</h3><p>If training loss keeps falling while validation loss rises, the model is memorizing. Stop earlier, use fewer epochs, or add more varied data.</p></div>
+        <div><h3>Forgetting</h3><p>A high learning rate or many epochs can erode skills the model had before. Lower the learning rate, mix in general data, or use LoRA.</p></div>
+        <div><h3>Template mismatch</h3><p>Train with the same chat template you will use at inference. Different special tokens at test time give worse answers.</p></div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-code">
+      <h2 id="h-code">The same thing in code</h2>
+      <p class="intro">A minimal full fine-tuning run with Hugging Face TRL. Whether the prompt is masked depends on the dataset format and your TRL version, so check its docs.</p>
+      <div class="codehead"><span class="label">train_sft.py</span><button class="btn" id="copy-sft" type="button">Copy</button></div>
+<pre><code id="code-sft">from datasets import load_dataset
+from trl import SFTConfig, SFTTrainer
+
+dataset = load_dataset("trl-lib/Capybara", split="train")
+
+trainer = SFTTrainer(
+    model="Qwen/Qwen2.5-0.5B",
+    train_dataset=dataset,
+    args=SFTConfig(
+        output_dir="sft-out",
+        learning_rate=2e-5,              # full fine-tuning range
+        num_train_epochs=1,
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=8,   # effective batch = 32
+    ),
+)
+trainer.train()
+
+# To train adapters instead, pass peft_config=LoraConfig(...).
+# See the LoRA &amp; QLoRA tab.</code></pre>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-sft">
+      <h2 id="h-quiz-sft">Check yourself</h2>
+      <div class="widget" id="quiz-sft"></div>
+    </section>
+  </div>
+
+  <!-- ============ DPO ============ -->
+  <div class="panel" id="pn-dpo" role="tabpanel" aria-labelledby="nt-dpo" hidden>
+
+    <section class="sec" aria-labelledby="h-dpo">
+      <h2 id="h-dpo">Direct Preference Optimization (DPO)</h2>
+      <p class="intro">SFT can only say “write this”. Often you can say more easily which of two answers is better. DPO trains on those comparisons. It needs no reward model and no sampling loop. For each pair it asks one question: compared with a frozen reference model, has the policy moved toward the chosen answer and away from the rejected one?</p>
+      <div class="widget">
+        <div class="label">One round of training</div>
+        <ol class="flow" id="m-flow-dpo"></ol>
+        <div class="label" style="margin-top:1.25rem">Models in memory <span style="text-transform:none;letter-spacing:0">(teal: updated, dashed: frozen)</span></div>
+        <div class="tok-row" id="m-chips-dpo"></div>
+        <dl class="facts" id="m-facts-dpo" style="margin-top:0"></dl>
+      </div>
+
+      <h3 class="sub">What a preference pair looks like</h3>
+      <div class="widget">
+        <div class="label">Prompt</div>
+        <p class="pbox">My script fails with “ModuleNotFoundError: No module named 'requests'”. What should I do?</p>
+        <div class="pair">
+          <div class="pcard good"><div class="label">Chosen</div><p>Install it with <code>pip install requests</code>. If you have more than one Python version, run <code>python -m pip install requests</code> so it goes to the interpreter that runs your script.</p></div>
+          <div class="pcard bad"><div class="label">Rejected</div><p>That error means Python could not find a module. Modules are an important part of Python programming, so you may want to read the documentation or ask a more experienced developer.</p></div>
+        </div>
+        <p class="note">Neither answer is false. The rejected one just does not help. Differences like this are hard to capture with one “correct” answer for SFT but easy for a person to rank.</p>
+      </div>
+
+      <h3 class="sub">Try it</h3>
+      <p class="intro">Each slider is how much more likely the policy now finds that answer than the reference does, in log-probability. Positive means more likely. Move them, or start from a preset.</p>
+      <p class="formula">L = −log σ( β · [ Δchosen − Δrejected ] )<br><span style="color:var(--muted)">Δ = log P(answer) under the policy minus log P(answer) under the reference</span></p>
+      <div class="widget">
+        <div class="two">
+          <div>
+            <div class="slide"><label for="dc">Chosen answer shift <output id="dc-v"></output></label><input type="range" id="dc" min="-5" max="5" step="0.5" value="3"></div>
+            <div class="slide"><label for="dr">Rejected answer shift <output id="dr-v"></output></label><input type="range" id="dr" min="-5" max="5" step="0.5" value="-2"></div>
+            <fieldset>
+              <legend class="label">β</legend>
+              <div class="seg" id="beta">
+                <label><input type="radio" name="beta" value="0.05"><span>0.05</span></label>
+                <label><input type="radio" name="beta" value="0.1" checked><span>0.1</span></label>
+                <label><input type="radio" name="beta" value="0.3"><span>0.3</span></label>
+                <label><input type="radio" name="beta" value="0.5"><span>0.5</span></label>
+              </div>
+            </fieldset>
+            <div class="presets"><span class="label">Presets</span>
+              <button class="btn" type="button" data-dpo="0,0">Start of training</button>
+              <button class="btn" type="button" data-dpo="3,-2">Learning well</button>
+              <button class="btn" type="button" data-dpo="-2,2">Wrong way</button>
+            </div>
+            <div class="readout">
+              <div><div class="label">Margin</div><div class="big" id="d-m"></div></div>
+              <div><div class="label">β × margin</div><div class="big" id="d-x"></div></div>
+              <div><div class="label">Loss</div><div class="big loss" id="d-l"></div></div>
+              <div><div class="label">P(chosen wins)</div><div class="big" id="d-p"></div></div>
+            </div>
+          </div>
+          <div class="chartbox">
+            <div class="label">Loss against β × margin</div>
+            <svg id="dpo-chart" viewBox="0 0 360 230" role="img" aria-label="Line chart of DPO loss falling from about 5 to near 0 as beta times margin rises from minus 5 to 5"></svg>
+          </div>
+        </div>
+      </div>
+      <p class="note">Positive margin means the policy now favors the chosen answer more than the reference does. The loss falls as the margin grows and flattens once the pair is clearly ranked, so well-ranked pairs stop pulling on the weights. At the start of training the policy equals the reference, the margin is 0 and the loss is 0.69. A larger β makes the same shift count for more, so updates stop sooner and the policy stays closer to the reference. β is often around 0.1.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-dpo">
+      <h2 id="h-quiz-dpo">Check yourself</h2>
+      <div class="widget" id="quiz-dpo"></div>
+    </section>
+  </div>
+
+  <!-- ============ PPO ============ -->
+  <div class="panel" id="pn-ppo" role="tabpanel" aria-labelledby="nt-ppo" hidden>
+
+    <section class="sec" aria-labelledby="h-ppo">
+      <h2 id="h-ppo">Proximal Policy Optimization (PPO)</h2>
+      <p class="intro">PPO is the classic reinforcement learning step behind RLHF. The policy writes its own answers, a reward model scores them, and the policy is nudged toward answers that scored better than expected. The “proximal” part is a clip that stops any single round of updates from moving the policy too far.</p>
+      <div class="widget">
+        <div class="label">One round of training</div>
+        <ol class="flow" id="m-flow-ppo"></ol>
+        <div class="label" style="margin-top:1.25rem">Models in memory <span style="text-transform:none;letter-spacing:0">(teal: updated, dashed: frozen)</span></div>
+        <div class="tok-row" id="m-chips-ppo"></div>
+        <dl class="facts" id="m-facts-ppo" style="margin-top:0"></dl>
+      </div>
+
+      <h3 class="sub">Try it</h3>
+      <p class="intro">Choose a sampled answer. Its advantage is the reward it got minus the reward the value model expected. Then slide the probability ratio r, the new probability of a token divided by the old one, and watch where the clip stops the gradient.</p>
+      <p class="formula">L = min( r · A , clip(r, 1 − ε, 1 + ε) · A )  (maximized)<br><span style="color:var(--muted)">ε = 0.2 in this demo</span></p>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Sampled answer to “ModuleNotFoundError: requests”</legend>
+          <div class="seg" id="adv">
+            <label><input type="radio" name="adv" value="1" checked><span>Helpful answer</span></label>
+            <label><input type="radio" name="adv" value="-1"><span>Unhelpful answer</span></label>
+          </div>
+        </fieldset>
+        <div class="rollout">
+          <div class="label">Policy wrote</div>
+          <p class="say" id="ro-resp"></p>
+          <div class="readout">
+            <div><div class="label">Reward model</div><div class="big" id="ro-reward"></div></div>
+            <div><div class="label">Value model expected</div><div class="big" id="ro-exp"></div></div>
+            <div><div class="label">Advantage</div><div class="big" id="ro-adv"></div></div>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <div class="slide"><label for="ratio">Probability ratio r (new ÷ old) <output id="ratio-v"></output></label><input type="range" id="ratio" min="0.4" max="1.6" step="0.01" value="1.3"></div>
+            <div class="readout">
+              <div><div class="label">Objective</div><div class="big" id="ppo-obj"></div></div>
+              <div><div class="label">Gradient</div><div class="big" id="ppo-g"></div></div>
+            </div>
+            <p class="status" id="ppo-status"></p>
+          </div>
+          <div class="chartbox">
+            <div class="label">Objective against r</div>
+            <svg id="ppo-chart" viewBox="0 0 360 230" role="img" aria-label="Line chart of the PPO clipped objective against the probability ratio, flat beyond 1.2 for a good action and flat below 0.8 for a bad action"></svg>
+          </div>
+        </div>
+      </div>
+      <p class="note">The chart uses advantages of +1 and −1 to keep the scale readable. Real advantages vary in size and are computed per token. In full RLHF the reward also includes a KL penalty that keeps the policy near the reference. Without it, the policy can learn to exploit quirks of the reward model.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-ppo">
+      <h2 id="h-quiz-ppo">Check yourself</h2>
+      <div class="widget" id="quiz-ppo"></div>
+    </section>
+  </div>
+
+  <!-- ============ GRPO ============ -->
+  <div class="panel" id="pn-grpo" role="tabpanel" aria-labelledby="nt-grpo" hidden>
+
+    <section class="sec" aria-labelledby="h-grpo">
+      <h2 id="h-grpo">Group Relative Policy Optimization (GRPO)</h2>
+      <p class="intro">GRPO keeps PPO's clipped update but drops the value model. It samples a group of answers to the same prompt, scores each one, and uses the group itself as the baseline. An answer is good if it beats its siblings. It suits tasks where a program can check the answer, such as math and code.</p>
+      <div class="widget">
+        <div class="label">One round of training</div>
+        <ol class="flow" id="m-flow-grpo"></ol>
+        <div class="label" style="margin-top:1.25rem">Models in memory <span style="text-transform:none;letter-spacing:0">(teal: updated, dashed: frozen)</span></div>
+        <div class="tok-row" id="m-chips-grpo"></div>
+        <dl class="facts" id="m-facts-grpo" style="margin-top:0"></dl>
+      </div>
+
+      <h3 class="sub">Try it</h3>
+      <p class="intro">Eight answers were sampled for one prompt. Click a sample to flip it between correct and incorrect, or use a preset. The bars show each sample's advantage.</p>
+      <p class="formula">advantage = ( reward − group mean ) / group std</p>
+      <div class="widget">
+        <p class="ctx" style="margin-top:0">Prompt: <b>What is 17 × 24? Think step by step, then give the final answer.</b><br>Reward: <b>1</b> if the final answer is 408, otherwise <b>0</b>.</p>
+        <div id="g-rows"></div>
+        <div class="presets"><span class="label">Presets</span>
+          <button class="btn" type="button" data-preset="1">1 of 8 correct</button>
+          <button class="btn" type="button" data-preset="4">4 of 8 correct</button>
+          <button class="btn" type="button" data-preset="8">All correct</button>
+        </div>
+        <div class="readout">
+          <div><div class="label">Correct</div><div class="big" id="g-correct"></div></div>
+          <div><div class="label">Group mean</div><div class="big" id="g-mean"></div></div>
+          <div><div class="label">Group std</div><div class="big" id="g-std"></div></div>
+        </div>
+        <p class="status" id="g-note"></p>
+      </div>
+      <p class="note">Group size is often between 8 and 64. The samples differ because decoding is random. Every token in a response shares that response's advantage. The update itself is the same clipped objective as PPO, usually with a KL term to the reference.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-grpo">
+      <h2 id="h-quiz-grpo">Check yourself</h2>
+      <div class="widget" id="quiz-grpo"></div>
+    </section>
+  </div>
+
+  <!-- ============ FFT ============ -->
+  <div class="panel" id="pn-fft" role="tabpanel" aria-labelledby="nt-fft" hidden>
+
+    <section class="sec" aria-labelledby="h-fft">
+      <h2 id="h-fft">Full fine-tuning (FFT)</h2>
+      <p class="intro">Full fine-tuning updates every weight in the model. It is the most flexible way to change a model and the most expensive. It works with any method on the previous tabs: SFT, DPO, PPO or GRPO decide the signal, and FFT decides that all parameters can move.</p>
+      <div class="widget">
+        <div class="label">What gets trained</div>
+        <div class="stack" id="stack-fft"></div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-fm">
+      <h2 id="h-fm">Where the memory goes</h2>
+      <p class="intro">Training needs far more memory than running the model. For every parameter you keep the weight, its gradient, a higher-precision master copy of the weight, and the optimizer's running statistics. Pick a model size and optimizer.</p>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Model size</legend>
+          <div class="seg" id="fm-model">
+            <label><input type="radio" name="fm" value="1B"><span>1B</span></label>
+            <label><input type="radio" name="fm" value="3B"><span>3B</span></label>
+            <label><input type="radio" name="fm" value="8B" checked><span>8B</span></label>
+            <label><input type="radio" name="fm" value="70B"><span>70B</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">Optimizer</legend>
+          <div class="seg" id="fm-opt">
+            <label><input type="radio" name="fo" value="8" checked><span>AdamW</span></label>
+            <label><input type="radio" name="fo" value="2"><span>8-bit AdamW</span></label>
+          </div>
+        </fieldset>
+        <div class="metric">
+          <h3>Training state, before activations</h3>
+          <div class="sbar" id="fm-bar" role="img" aria-label="Stacked bar of memory by component"></div>
+          <div class="legend" id="fm-legend"></div>
+        </div>
+        <div class="readout">
+          <div><div class="label">Total</div><div class="big" id="fm-total"></div></div>
+          <div><div class="label">Per parameter</div><div class="big" id="fm-bpp"></div></div>
+          <div><div class="label">80 GB GPUs, at least</div><div class="big" id="fm-gpus"></div></div>
+        </div>
+      </div>
+      <p class="note">Bytes per parameter: bf16 weight 2, bf16 gradient 2, fp32 master weight 4, and two fp32 Adam moments 8 (8-bit AdamW stores them in 2). The GPU count assumes the state is sharded evenly across cards, as FSDP or DeepSpeed ZeRO do, and keeps 15% of each card free for activations. Real needs depend on batch size and sequence length.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-fft2">
+      <h2 id="h-fft2">When to use it, and what to watch</h2>
+      <div class="pit">
+        <div><h3>Good fit: lots of data, big shift</h3><p>Millions of clean examples, or a target far from pretraining such as a new language or domain, give full fine-tuning room to use its extra capacity.</p></div>
+        <div><h3>One full copy per task</h3><p>Every tuned model is a complete set of weights. Twelve variants of an 8B model are about 190 GB in bf16. Adapters avoid this.</p></div>
+        <div><h3>Forgetting</h3><p>Because everything can move, a high learning rate can overwrite what the model knew. Stay near <code>1e-5</code> to <code>2e-5</code>, train few epochs, and mix in general data.</p></div>
+        <div><h3>It needs more than one GPU early</h3><p>Past a few billion parameters the training state does not fit on one card. Shard it with FSDP or DeepSpeed ZeRO, which changes the engineering but not the result.</p></div>
+      </div>
+      <div class="tablewrap gap">
+        <table>
+          <thead><tr><th>Setting</th><th>Typical start</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Learning rate</td><td><code>1e-5</code> to <code>2e-5</code></td><td>Small steps, since every weight moves. Use a warmup of 3% to 10% of steps.</td></tr>
+            <tr><td>Epochs</td><td>1 to 3</td><td>More passes raise the risk of memorizing the data.</td></tr>
+            <tr><td>Weight decay</td><td>0 to 0.1</td><td>Mild regularization.</td></tr>
+            <tr><td>Gradient checkpointing</td><td>On when memory is tight</td><td>Recomputes activations instead of storing them. Slower, but saves a lot of memory.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-fft">
+      <h2 id="h-quiz-fft">Check yourself</h2>
+      <div class="widget" id="quiz-fft"></div>
+    </section>
+  </div>
+
+  <!-- ============ LoRA and QLoRA ============ -->
+  <div class="panel" id="pn-lora" role="tabpanel" aria-labelledby="nt-lora" hidden>
+
+    <section class="sec" aria-labelledby="h-adp">
+      <h2 id="h-adp">Adapters, in general</h2>
+      <p class="intro">An adapter is a small set of new parameters attached to a frozen pretrained model. Only the adapter is trained, so the gradients and optimizer state are small, and the result is a file of megabytes instead of gigabytes. The base model is untouched, so one base can serve many adapters. There are several kinds. Pick one.</p>
+      <div class="widget">
+        <div class="seg" id="adp-seg" style="margin-bottom:1rem">
+          <label><input type="radio" name="adp" value="bottleneck"><span>Bottleneck</span></label>
+          <label><input type="radio" name="adp" value="prefix"><span>Prefix / prompt tuning</span></label>
+          <label><input type="radio" name="adp" value="lora" checked><span>LoRA</span></label>
+        </div>
+        <div class="lora-top">
+          <svg class="adp-svg" id="adp-svg" viewBox="0 0 340 160" role="img" aria-label="Diagram of where the chosen adapter attaches to a frozen layer">
+            <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <g id="adp-g"></g>
+          </svg>
+          <dl class="facts" id="adp-facts" style="margin:0"></dl>
+        </div>
+      </div>
+
+      <h3 class="sub">One base, many tasks</h3>
+      <p class="intro">Because the base is shared, serving many tasks costs one base model plus a small file per task. Slide the number of tasks.</p>
+      <div class="widget">
+        <div class="slide"><label for="tasks">Number of tasks <output id="tasks-v"></output></label><input type="range" id="tasks" min="1" max="20" step="1" value="8"></div>
+        <div class="metric" style="margin-top:.5rem">
+          <div class="mrow"><span class="who">Full</span><div class="bar"><span class="hit" style="width:100%"></span></div><span class="val" id="st-full"></span></div>
+          <div class="mrow"><span class="who">Adapt.</span><div class="bar"><span class="hit" id="st-bar"></span></div><span class="val" id="st-ad"></span></div>
+        </div>
+      </div>
+      <p class="note">An 8B model in bf16 is about 16 GB. A rank-16 LoRA adapter on all linear layers is about 84 MB. “Full” stores one complete copy per task. “Adapt.” stores the base once plus one adapter per task. Servers can swap adapters per request on a single loaded base.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-lora">
+      <h2 id="h-lora">LoRA</h2>
+      <p class="intro">Low-Rank Adaptation writes the weight change as the product of two thin matrices. For a weight matrix W of size d × k, LoRA trains B (d × r) and A (r × k) with a small rank r, and the layer uses W plus their product. Only A and B are trained.</p>
+      <p class="formula">W′ = W + (α / r) · B · A<br><span style="color:var(--muted)">W frozen · B starts at 0 · A starts random · r is far smaller than d and k</span></p>
+      <div class="widget">
+        <div class="lora-top">
+          <svg viewBox="0 0 330 156" role="img" aria-label="Diagram: a large frozen matrix W plus a tall thin matrix B multiplied by a wide short matrix A">
+            <rect class="m-box" x="8" y="16" width="110" height="110" rx="4"/>
+            <text class="m-big" x="63" y="68" text-anchor="middle">W</text>
+            <text class="m-small" x="63" y="88" text-anchor="middle">frozen</text>
+            <text class="m-small" x="63" y="144" text-anchor="middle">d × k</text>
+            <text class="m-op" x="136" y="77" text-anchor="middle">+</text>
+            <rect class="m-lora" x="152" y="16" width="22" height="110" rx="3"/>
+            <text class="m-small" x="163" y="144" text-anchor="middle">B · d×r</text>
+            <text class="m-op" x="192" y="77" text-anchor="middle">×</text>
+            <rect class="m-lora" x="210" y="60" width="110" height="22" rx="3"/>
+            <text class="m-small" x="265" y="104" text-anchor="middle">A · r×k</text>
+          </svg>
+          <div>
+            <div class="label">What gets trained</div>
+            <div class="stack" id="stack-lora" style="margin-top:.6rem"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pit">
+        <div><h3>It starts as the base model</h3><p>B is initialized to zero, so B·A is zero and the tuned model equals the base before the first update. Training then moves B and A away from there.</p></div>
+        <div><h3>Rank sets capacity</h3><p>Each adapted matrix adds r × (d + k) parameters, linear in r. Common ranks are 8 to 64. Low ranks suit narrow tasks. Raise r if the adapter underfits.</p></div>
+        <div><h3>α scales the update</h3><p>The adapter's output is multiplied by α / r. A common choice is α = 2r. Raising α strengthens the adapter without changing its size.</p></div>
+        <div><h3>It can be merged</h3><p>Since the change is just B·A added to W, you can compute W′ once and serve an ordinary model with zero extra latency. You give up swapping adapters per request.</p></div>
+      </div>
+
+      <h3 class="sub">Size it up</h3>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Model size</legend>
+          <div class="seg" id="lr-model">
+            <label><input type="radio" name="lm" value="1B"><span>1B</span></label>
+            <label><input type="radio" name="lm" value="3B"><span>3B</span></label>
+            <label><input type="radio" name="lm" value="8B" checked><span>8B</span></label>
+            <label><input type="radio" name="lm" value="70B"><span>70B</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">LoRA rank r</legend>
+          <div class="seg" id="lr-rank">
+            <label><input type="radio" name="lr" value="4"><span>4</span></label>
+            <label><input type="radio" name="lr" value="8"><span>8</span></label>
+            <label><input type="radio" name="lr" value="16" checked><span>16</span></label>
+            <label><input type="radio" name="lr" value="32"><span>32</span></label>
+            <label><input type="radio" name="lr" value="64"><span>64</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">Layers with adapters</legend>
+          <div class="seg" id="lr-target">
+            <label><input type="radio" name="lt" value="attn"><span>Attention only</span></label>
+            <label><input type="radio" name="lt" value="all" checked><span>All linear layers</span></label>
+          </div>
+        </fieldset>
+        <div class="readout">
+          <div><div class="label">Trainable parameters</div><div class="big" id="lr-params"></div></div>
+          <div><div class="label">Share of the model</div><div class="big" id="lr-pct"></div></div>
+          <div><div class="label">Adapter file (bf16)</div><div class="big" id="lr-file"></div></div>
+        </div>
+      </div>
+      <p class="note">Model shapes are typical for open models of each size: hidden size d, feed-forward size, layer count and grouped-query attention are all accounted for. “Attention only” means the query, key, value and output projections. “All linear layers” adds the three feed-forward projections.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-qlora">
+      <h2 id="h-qlora">QLoRA</h2>
+      <p class="intro">QLoRA is LoRA on top of a quantized base. The frozen base weights are stored in 4 bits instead of 16, which cuts the largest memory cost. The adapters stay in higher precision and are the only thing that is trained.</p>
+      <div class="widget">
+        <div class="label">What gets trained</div>
+        <div class="stack" id="stack-qlora"></div>
+        <ol class="flow">
+          <li><b>Quantize the base</b><span>Store the frozen weights in 4-bit NF4, in small blocks that each carry their own scale.</span></li>
+          <li><b>Dequantize on the fly</b><span>For each layer, expand the 4-bit weights to bf16 just long enough to compute with them.</span></li>
+          <li><b>Train the adapters</b><span>Gradients flow through the base into the bf16 adapters. The 4-bit weights never change.</span></li>
+          <li><b>Page the optimizer</b><span>Optimizer state can spill to CPU memory during memory spikes, so a run does not crash.</span></li>
+        </ol>
+      </div>
+
+      <h3 class="sub">What 4 bits costs</h3>
+      <p class="intro">Fewer bits means fewer allowed values, so each weight gets rounded further. Hollow dots are original weights, filled dots are what the quantized model stores, and the orange line is the rounding error.</p>
+      <div class="widget">
+        <div class="two">
+          <div>
+            <fieldset>
+              <legend class="label">Bits per weight</legend>
+              <div class="seg" id="q-bits">
+                <label><input type="radio" name="qb" value="2"><span>2</span></label>
+                <label><input type="radio" name="qb" value="3"><span>3</span></label>
+                <label><input type="radio" name="qb" value="4" checked><span>4</span></label>
+                <label><input type="radio" name="qb" value="8"><span>8</span></label>
+              </div>
+            </fieldset>
+            <label class="switch" style="margin-top:1.25rem"><input type="checkbox" id="q-out"><span class="knob" aria-hidden="true"></span><span>Add one outlier weight</span></label>
+            <div class="readout">
+              <div><div class="label">Levels</div><div class="big" id="q-levels"></div></div>
+              <div><div class="label">Bytes per weight</div><div class="big" id="q-bytes"></div></div>
+              <div><div class="label">Average error</div><div class="big loss" id="q-err"></div></div>
+            </div>
+          </div>
+          <div class="chartbox">
+            <div class="label">One block of 32 weights</div>
+            <svg id="q-chart" viewBox="0 0 360 200" role="img" aria-label="Scatter of 32 weights with their quantized values and the rounding error between them"></svg>
+          </div>
+        </div>
+      </div>
+      <p class="note">One large weight stretches the scale for every weight in its block, so all the others get coarser. That is why quantizers work on small blocks. QLoRA's NF4 format also places its 16 levels where normally distributed weights are densest. This demo uses evenly spaced levels to stay simple.</p>
+
+      <h3 class="sub">Memory: full, LoRA and QLoRA</h3>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">Model size</legend>
+          <div class="seg" id="qm-model">
+            <label><input type="radio" name="qm" value="1B"><span>1B</span></label>
+            <label><input type="radio" name="qm" value="3B"><span>3B</span></label>
+            <label><input type="radio" name="qm" value="8B" checked><span>8B</span></label>
+            <label><input type="radio" name="qm" value="70B"><span>70B</span></label>
+          </div>
+        </fieldset>
+        <div class="metric">
+          <h3>Weights, gradients and optimizer state</h3>
+          <div class="mrow"><span class="who">Full</span><div class="bar"><span class="hit" style="width:100%"></span></div><span class="val" id="qm-full"></span></div>
+          <div class="mrow"><span class="who">LoRA</span><div class="bar"><span class="hit" id="qm-lbar"></span></div><span class="val" id="qm-lora"></span></div>
+          <div class="mrow"><span class="who">QLoRA</span><div class="bar"><span class="hit" id="qm-qbar"></span></div><span class="val" id="qm-qlora"></span></div>
+        </div>
+        <div class="metric">
+          <h3>Does it fit on one GPU?</h3>
+          <div class="fitwrap"><div class="fits" id="qm-fits"></div></div>
+        </div>
+      </div>
+      <p class="note">Adapters: rank 16 on all linear layers. Full uses 16 bytes per parameter. LoRA keeps the base in bf16 (2 bytes) and trains the adapter at 16 bytes per adapter parameter. QLoRA stores the base at about 0.5 bytes. A card counts as fitting when this state uses at most 85% of its memory, a rough allowance for activations.</p>
+    </section>
+
+    <section class="sec" aria-labelledby="h-lset">
+      <h2 id="h-lset">Settings and code</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Typical start</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Rank r</td><td>8 to 64 (16 is common)</td><td>Adapter capacity. Raise it if the adapter underfits.</td></tr>
+            <tr><td>Alpha α</td><td>2 × r, or 16 to 32</td><td>Scales the update by α / r.</td></tr>
+            <tr><td>Target modules</td><td>All linear layers</td><td>Attention only is smaller. All linear layers usually learns more.</td></tr>
+            <tr><td>Learning rate</td><td><code>1e-4</code> to <code>2e-4</code></td><td>About ten times the full fine-tuning rate, because only small matrices move.</td></tr>
+            <tr><td>Dropout</td><td>0 to 0.1</td><td>Light regularization on the adapter path.</td></tr>
+            <tr><td>QLoRA quantization</td><td><code>nf4</code>, double quantization, bf16 compute</td><td>The standard recipe from the QLoRA paper.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codehead gap">
+        <div class="seg" id="code-seg">
+          <label><input type="radio" name="cv" value="lora" checked><span>LoRA</span></label>
+          <label><input type="radio" name="cv" value="qlora"><span>QLoRA</span></label>
+        </div>
+        <button class="btn" id="copy-lora" type="button">Copy</button>
+      </div>
+<pre id="pre-lora"><code id="code-lora">from datasets import load_dataset
+from peft import LoraConfig
+from trl import SFTConfig, SFTTrainer
+
+dataset = load_dataset("trl-lib/Capybara", split="train")
+
+trainer = SFTTrainer(
+    model="Qwen/Qwen2.5-0.5B",
+    train_dataset=dataset,
+    args=SFTConfig(
+        output_dir="lora-out",
+        learning_rate=2e-4,              # about 10x the full fine-tuning rate
+        num_train_epochs=1,
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=8,
+    ),
+    peft_config=LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        target_modules="all-linear",
+        task_type="CAUSAL_LM",
+    ),
+)
+trainer.train()
+trainer.model.save_pretrained("lora-out/adapter")   # megabytes, not gigabytes
+
+# Optional: merge into a 16-bit copy of the base for adapter-free serving
+# merged = trainer.model.merge_and_unload()</code></pre>
+<pre id="pre-qlora" hidden><code id="code-qlora">import torch
+from datasets import load_dataset
+from peft import LoraConfig
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from trl import SFTConfig, SFTTrainer
+
+bnb = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+# A 0.5B model does not need 4-bit. Swap in a larger model to see the savings.
+model = AutoModelForCausalLM.from_pretrained(
+    "Qwen/Qwen2.5-0.5B", quantization_config=bnb, device_map="auto"
+)
+dataset = load_dataset("trl-lib/Capybara", split="train")
+
+trainer = SFTTrainer(
+    model=model,
+    train_dataset=dataset,
+    args=SFTConfig(
+        output_dir="qlora-out",
+        learning_rate=2e-4,
+        num_train_epochs=1,
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=8,
+        optim="paged_adamw_8bit",        # paged optimizer state
+    ),
+    peft_config=LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        target_modules="all-linear",
+        task_type="CAUSAL_LM",
+    ),
+)
+trainer.train()
+trainer.model.save_pretrained("qlora-out/adapter")</code></pre>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-lora">
+      <h2 id="h-quiz-lora">Check yourself</h2>
+      <div class="widget" id="quiz-lora"></div>
+    </section>
+  </div>
+
+  <!-- ============ COMPARE ============ -->
+  <div class="panel" id="pn-compare" role="tabpanel" aria-labelledby="nt-compare" hidden>
+
+    <section class="sec" aria-labelledby="h-cmp1">
+      <h2 id="h-cmp1">Methods side by side</h2>
+      <p class="intro">The method decides the learning signal and which extra models you need. All four usually start from a pretrained model, and the later three usually start from an SFT model.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Method</th><th>Learns from</th><th>Extra models</th><th>Samples while training</th><th>Good fit</th></tr></thead>
+          <tbody>
+            <tr><td>SFT</td><td>Prompt and response examples</td><td>None</td><td>No</td><td>You can write or collect the behavior you want</td></tr>
+            <tr><td>DPO</td><td>Chosen and rejected answer pairs</td><td>Frozen reference</td><td>No, fixed dataset</td><td>Style and helpfulness from existing preference data</td></tr>
+            <tr><td>PPO</td><td>Rewards from a learned reward model</td><td>Reference, reward model, value model</td><td>Yes</td><td>A strong reward model and room for four models</td></tr>
+            <tr><td>GRPO</td><td>Rewards from a checker or reward model, compared within a group</td><td>Reference, plus a reward model if learned</td><td>Yes, a group per prompt</td><td>Checkable tasks like math and code</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-cmp2">
+      <h2 id="h-cmp2">Update styles side by side</h2>
+      <p class="intro">The update style decides which parameters train and how the base is stored. Memory figures cover weights, gradients and optimizer state, before activations.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Style</th><th>What is trained</th><th>Memory per parameter</th><th>What you save</th><th>Good fit</th></tr></thead>
+          <tbody>
+            <tr><td>FFT</td><td>All weights</td><td>About 16 bytes</td><td>A full model copy</td><td>Lots of data, a big shift, enough GPUs</td></tr>
+            <tr><td>LoRA</td><td>Small adapter matrices</td><td>About 2 bytes for the bf16 base, plus the adapter</td><td>An adapter of tens to hundreds of MB</td><td>Most tuning jobs</td></tr>
+            <tr><td>QLoRA</td><td>Small adapter matrices on a 4-bit base</td><td>About 0.5 bytes for the base, plus the adapter</td><td>An adapter of tens to hundreds of MB</td><td>Large models on small GPUs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-reco">
+      <h2 id="h-reco">Pick a starting point</h2>
+      <p class="intro">Answer three questions for a sensible first combination. It is a starting point to test, not a verdict.</p>
+      <div class="widget">
+        <fieldset>
+          <legend class="label">What data do you have?</legend>
+          <div class="seg" id="rc-data">
+            <label><input type="radio" name="rd" value="demos" checked><span>Example answers</span></label>
+            <label><input type="radio" name="rd" value="pairs"><span>Better/worse pairs</span></label>
+            <label><input type="radio" name="rd" value="checks"><span>Checkable answers</span></label>
+            <label><input type="radio" name="rd" value="reward"><span>A reward model</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">What hardware?</legend>
+          <div class="seg" id="rc-gpu">
+            <label><input type="radio" name="rg" value="24" checked><span>One 24 GB GPU</span></label>
+            <label><input type="radio" name="rg" value="80"><span>One 80 GB GPU</span></label>
+            <label><input type="radio" name="rg" value="multi"><span>Many GPUs</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">Model size</legend>
+          <div class="seg" id="rc-size">
+            <label><input type="radio" name="rs" value="8B" checked><span>8B</span></label>
+            <label><input type="radio" name="rs" value="70B"><span>70B</span></label>
+          </div>
+        </fieldset>
+        <div class="result">
+          <h3 id="rc-title"></h3>
+          <dl class="facts" id="rc-facts"></dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="h-quiz-compare">
+      <h2 id="h-quiz-compare">Check yourself</h2>
+      <div class="widget" id="quiz-compare"></div>
+    </section>
+  </div>
+
+  </div>
+
+  <p class="foot">Numbers on this page are illustrative or rules of thumb. Real behavior depends on the model, data and library version.</p>
+</main>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function radioVal(sel) { var r = $(sel + ' input:checked'); return r ? r.value : null; }
+  function onRadios(sel, fn) { $$(sel + ' input').forEach(function (i) { i.addEventListener('change', fn); }); }
+  function sgn(v, d) { var s = v.toFixed(d); if (v > 0) s = '+' + s; return s.replace('-', '−'); }
+  function sig(x) { return 1 / (1 + Math.exp(-x)); }
+  function softplus(x) { return x > 30 ? x : Math.log(1 + Math.exp(x)); }
+  function fmtP(n) { return n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : (n / 1e6).toFixed(1) + 'M'; }
+  function fmtGB(x) { return x >= 1000 ? (x / 1000).toFixed(2) + ' TB' : (x >= 100 ? x.toFixed(0) : x.toFixed(1)) + ' GB'; }
+  function fmtBytes(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(0) + ' MB'; }
+
+  /* Tabs with arrow keys */
+  function makeTabs(list, cb) {
+    var tabs = $$('[role=tab]', list);
+    function select(t, focus) {
+      tabs.forEach(function (x) {
+        var on = x === t;
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+        x.tabIndex = on ? 0 : -1;
+      });
+      if (focus) t.focus();
+      cb(t);
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t, false); });
+      t.addEventListener('keydown', function (e) {
+        var j = null;
+        if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+        if (j !== null) { e.preventDefault(); select(tabs[j], true); }
+      });
+    });
+    var cur = tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0];
+    select(cur, false);
+  }
+
+  /* Line chart helper */
+  function makeChart(svg, c) {
+    var L = 44, R = 12, T = 22, W = 360, PW = W - L - R, PH = 168, H = T + PH + 40;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    function X(v) { return L + (v - c.x0) / (c.x1 - c.x0) * PW; }
+    function Y(v) { return T + (1 - (v - c.y0) / (c.y1 - c.y0)) * PH; }
+    var g = '';
+    if (c.zone) {
+      g += '<rect class="zone" x="' + X(c.zone[0]) + '" y="' + T + '" width="' + (X(c.zone[1]) - X(c.zone[0])) + '" height="' + PH + '"/>';
+      g += '<text class="ax" x="' + X((c.zone[0] + c.zone[1]) / 2) + '" y="' + (T + 14) + '" text-anchor="middle">no clipping</text>';
+    }
+    c.yt.forEach(function (v) {
+      g += '<line class="grid" x1="' + L + '" x2="' + (L + PW) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      g += '<text class="ax" x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + c.yf(v) + '</text>';
+    });
+    c.xt.forEach(function (v) {
+      g += '<text class="ax" x="' + X(v) + '" y="' + (T + PH + 16) + '" text-anchor="middle">' + c.xf(v) + '</text>';
+    });
+    g += '<text class="ax" x="' + L + '" y="11">' + c.ylab + '</text>';
+    g += '<text class="ax" x="' + (L + PW) + '" y="' + (T + PH + 32) + '" text-anchor="end">' + c.xlab + '</text>';
+    c.curves.forEach(function (fn, idx) {
+      var d = '';
+      for (var k = 0; k <= 240; k++) {
+        var xv = c.x0 + (c.x1 - c.x0) * k / 240;
+        d += (k === 0 ? 'M' : 'L') + X(xv).toFixed(1) + ' ' + Y(fn(xv)).toFixed(1) + ' ';
+      }
+      if (c.area && idx === 0) {
+        g += '<path class="area" d="' + d + 'L' + X(c.x1).toFixed(1) + ' ' + Y(c.y0).toFixed(1) + ' L' + X(c.x0).toFixed(1) + ' ' + Y(c.y0).toFixed(1) + ' Z"/>';
+      }
+      g += '<path class="curve" d="' + d + '"/>';
+    });
+    g += '<line class="cursor" x1="0" x2="0" y1="' + T + '" y2="' + (T + PH) + '"/><circle class="dot" r="5" cx="0" cy="0"/>';
+    svg.innerHTML = g;
+    var line = svg.querySelector('.cursor'), dot = svg.querySelector('.dot');
+    return {
+      paths: $$('path.curve', svg),
+      move: function (xv, yv) {
+        var x = X(xv), y = Y(yv);
+        line.setAttribute('x1', x); line.setAttribute('x2', x);
+        dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+      }
+    };
+  }
+
+  /* Model shapes: parameters, hidden size, layers, feed-forward size, key/value width */
+  var MODELS = {
+    '1B': { n: 1.24e9, d: 2048, layers: 16, ff: 8192, kv: 512 },
+    '3B': { n: 3.21e9, d: 3072, layers: 28, ff: 8192, kv: 1024 },
+    '8B': { n: 8.03e9, d: 4096, layers: 32, ff: 14336, kv: 1024 },
+    '70B': { n: 70.6e9, d: 8192, layers: 80, ff: 28672, kv: 1024 }
+  };
+  function loraParams(m, r, target) {
+    var per = target === 'attn' ? r * (6 * m.d + 2 * m.kv) : r * (9 * m.d + 2 * m.kv + 3 * m.ff);
+    return per * m.layers;
+  }
+
+  /* What gets trained strips */
+  function buildStack(id, mode) {
+    var root = $('#' + id);
+    ['layer 1', 'layer 2', 'layer 3', 'layer N'].forEach(function (n) {
+      var d = el('div', 'layer' + (mode === 'fft' ? ' full' : ''));
+      d.appendChild(el('span', null, n));
+      d.appendChild(el('span', null, mode === 'fft' ? 'all weights trained' : (mode === 'qlora' ? 'frozen, 4-bit' : 'frozen')));
+      if (mode !== 'fft') d.appendChild(el('span', 'add', mode === 'qlora' ? '+ adapter (bf16)' : '+ adapter'));
+      root.appendChild(d);
+    });
+  }
+  buildStack('stack-fft', 'fft');
+  buildStack('stack-lora', 'lora');
+  buildStack('stack-qlora', 'qlora');
+
+  /* ---------- START: base vs tuned ---------- */
+  var EX = [
+    { prompt: 'Summarize this in one sentence.\n\nThe city council voted 7–2 on Tuesday to approve protected bike lanes along Main Street. Supporters cited a 30% rise in cyclist injuries since 2022. Opponents worried about losing 140 parking spaces. Construction begins in spring.',
+      base: 'Council member Dana Ruiz called the vote “long overdue.” The first phase covers 2.4 miles between the river and Oak Avenue and is budgeted at $3.1 million. Residents can comment on the design at a public meeting on March 14.',
+      baseNote: 'It reads the prompt as the start of a news article and keeps writing it, inventing names and numbers.',
+      tuned: 'The city council approved protected bike lanes on Main Street, citing a rise in cyclist injuries despite concerns about losing 140 parking spaces.',
+      tunedNote: 'It treats “Summarize this” as an instruction and uses only what the text says.' },
+    { prompt: 'Translate to French: Where is the train station?',
+      base: 'Translate to French: Where is the bus stop?\nTranslate to French: How much does this cost?\nTranslate to French: I would like a coffee, please.',
+      baseNote: 'It has seen many language worksheets, so it continues the list with more exercises.',
+      tuned: 'Où est la gare ?',
+      tunedNote: 'It answers the request, then stops.' },
+    { prompt: 'How do I undo my last git commit but keep my changes?',
+      base: 'I committed too early and want to go back a step. I tried git revert but it just made another commit.\n\nAsked 3 years ago. Viewed 12k times.',
+      baseNote: 'It continues the text like the rest of a forum post instead of answering.',
+      tuned: 'Run git reset --soft HEAD~1. That removes the last commit and leaves your changes staged. Use git reset HEAD~1 instead if you want them unstaged.',
+      tunedNote: 'It gives a direct, usable answer, then stops.' }
+  ];
+  function renderEx() {
+    var e = EX[+radioVal('#ex-seg')];
+    $('#ex-prompt').textContent = e.prompt;
+    $('#ex-base').textContent = e.base;
+    $('#ex-base-note').textContent = e.baseNote;
+    $('#ex-tuned').textContent = e.tuned;
+    $('#ex-tuned-note').textContent = e.tunedNote;
+  }
+  onRadios('#ex-seg', renderEx);
+  renderEx();
+
+  /* ---------- START: pipeline ---------- */
+  var stages = [
+    { id: 'pre', name: '1  Pretraining',
+      rows: [['Trains on', 'Raw text from the web, books and code. No labels.'],
+             ['Objective', 'Predict the next token, scored on every token.'],
+             ['Learns', 'Grammar, facts, reasoning patterns, what code looks like.'],
+             ['Scale', 'Trillions of tokens. Often weeks or months on thousands of GPUs.'],
+             ['Result', 'A base model that continues text.']], go: [] },
+    { id: 'sft', name: '2  Supervised fine-tuning',
+      rows: [['Trains on', 'Curated pairs of a prompt and the response you want.'],
+             ['Objective', 'Predict the next token, scored on the response only.'],
+             ['Learns', 'Answer format, tone, following instructions, when to stop.'],
+             ['Scale', 'Thousands to a few million examples. Often hours to days on a few GPUs.'],
+             ['Result', 'An instruction-following model.']], go: [['sft', 'Open the SFT tab']] },
+    { id: 'pref', name: '3  Preference and RL tuning',
+      rows: [['Trains on', 'Pairs where a person or judge model picked the better answer, or prompts scored by a reward model or checker.'],
+             ['Objective', 'Favor better answers (DPO) or maximize a reward (PPO, GRPO), usually while staying close to the SFT model.'],
+             ['Learns', 'Which answers people prefer, and for checkable tasks like math and code, how to reach correct results.'],
+             ['Scale', 'Tens of thousands to millions of comparisons or sampled responses.'],
+             ['Result', 'The assistant you chat with.']], go: [['dpo', 'DPO'], ['ppo', 'PPO'], ['grpo', 'GRPO']] }
+  ];
+  var pt = $('#pipe-tabs'), pp = $('#pipe-panel');
+  stages.forEach(function (s) {
+    var b = el('button', 'tab', s.name);
+    b.type = 'button'; b.id = 'st-' + s.id;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', s.id === 'sft' ? 'true' : 'false');
+    b.setAttribute('aria-controls', 'pipe-panel');
+    pt.appendChild(b);
+  });
+  makeTabs(pt, function (t) {
+    var s = stages.filter(function (x) { return 'st-' + x.id === t.id; })[0];
+    pp.innerHTML = '';
+    s.rows.forEach(function (r) {
+      pp.appendChild(el('dt', null, r[0]));
+      pp.appendChild(el('dd', null, r[1]));
+    });
+    pp.setAttribute('aria-labelledby', t.id);
+    var go = $('#pipe-go'); go.innerHTML = '';
+    s.go.forEach(function (g) {
+      var b = el('button', 'golink', g[1] + ' →'); b.type = 'button'; b.setAttribute('data-goto', g[0]);
+      go.appendChild(b);
+    });
+  });
+
+  /* ---------- START: method x update style ---------- */
+  var MXM = {
+    sft: { name: 'SFT', learn: 'Prompts paired with the response you want.',
+           extra: function () { return 'None. Only the model being trained.'; } },
+    dpo: { name: 'DPO', learn: 'Pairs of a chosen and a rejected answer.',
+           extra: function (s) { return s === 'fft' ? 'A frozen reference copy of the starting weights, another 2 bytes per parameter.' : 'None to store. The reference is the same base with the adapter switched off.'; } },
+    ppo: { name: 'PPO', learn: 'Answers the policy writes itself, scored by a reward model.',
+           extra: function (s) { return (s === 'fft' ? 'A frozen reference copy, plus ' : 'The reference comes free by switching the adapter off, but PPO still needs ') + 'a reward model and a value model.'; } },
+    grpo: { name: 'GRPO', learn: 'Groups of sampled answers, scored by a checker or a reward model.',
+           extra: function (s) { return (s === 'fft' ? 'A frozen reference copy of the starting weights. ' : 'The reference comes free by switching the adapter off. ') + 'Rewards come from a checker, or from a reward model that you hold in memory.'; } }
+  };
+  var MXS = {
+    fft: { name: 'FFT', change: 'Every weight is updated.', mem: 'About 16 bytes per parameter for weights, gradients and optimizer state.', tab: 'fft' },
+    lora: { name: 'LoRA', change: 'Small adapter matrices are trained and the base stays frozen.', mem: 'About 2 bytes per parameter for the frozen bf16 base, plus a small adapter.', tab: 'lora' },
+    qlora: { name: 'QLoRA', change: 'The same adapters, with the frozen base stored in 4 bits.', mem: 'About 0.5 bytes per parameter for the base, plus a small adapter.', tab: 'lora' }
+  };
+  function renderMx() {
+    var mk = radioVal('#mx-method'), sk = radioVal('#mx-style');
+    var m = MXM[mk], s = MXS[sk];
+    $('#mx-title').textContent = m.name + ' + ' + s.name;
+    var f = $('#mx-facts'); f.innerHTML = '';
+    [['Learns from', m.learn], ['Weights', s.change], ['Memory for the base', s.mem], ['Extra models', m.extra(sk)]].forEach(function (r) {
+      f.appendChild(el('dt', null, r[0])); f.appendChild(el('dd', null, r[1]));
+    });
+    var go = $('#mx-go'); go.innerHTML = '';
+    [[mk, 'Read about ' + m.name], [s.tab, 'Read about ' + (sk === 'fft' ? 'FFT' : 'LoRA and QLoRA')]].forEach(function (g) {
+      var b = el('button', 'golink', g[1] + ' →'); b.type = 'button'; b.setAttribute('data-goto', g[0]); go.appendChild(b);
+    });
+  }
+  onRadios('#mx-method', renderMx); onRadios('#mx-style', renderMx);
+  renderMx();
+
+  /* ---------- Method widgets (flow, chips, facts) ---------- */
+  var methods = {
+    sft: { full: 'Supervised fine-tuning',
+      steps: [['Take an example', 'A prompt with a written response from a dataset.'],
+              ['Apply the template', 'Wrap it in the chat template so each role is marked by special tokens.'],
+              ['Predict', 'The model predicts every next token in the string.'],
+              ['Grade the response', 'Cross-entropy loss on the response tokens only. Update the weights.']],
+      models: [['policy', 1]],
+      data: 'Prompt and response pairs.',
+      use: 'You can write or collect examples of the behavior you want.' },
+    dpo: { full: 'Direct Preference Optimization',
+      steps: [['Take a pair', 'A prompt with a chosen answer and a rejected answer from a fixed dataset.'],
+              ['Score both', 'The policy and the frozen reference each give a log-probability to both answers.'],
+              ['Compare shifts', 'Measure how far the policy has moved toward chosen and away from rejected, relative to the reference.'],
+              ['Update', 'Take a gradient step on a simple logistic loss. No sampling and no reward model.']],
+      models: [['policy', 1], ['reference', 0]],
+      data: 'Preference pairs: a prompt, a chosen answer and a rejected answer.',
+      use: 'You already have preference data and want a simple, stable run.' },
+    ppo: { full: 'Proximal Policy Optimization',
+      steps: [['Sample', 'The policy writes a response to a prompt.'],
+              ['Score', 'A reward model rates the response. A KL penalty keeps the policy near the reference.'],
+              ['Estimate advantage', 'A value model predicts the expected reward, so the update knows whether this response beat expectations.'],
+              ['Clipped update', 'Raise or lower token probabilities, but clip how far one round of updates can move them.']],
+      models: [['policy', 1], ['value model', 1], ['reference', 0], ['reward model', 0]],
+      data: 'Prompts only. The reward comes from a model trained on human comparisons.',
+      use: 'You have a strong reward model and the budget for four models and online sampling.' },
+    grpo: { full: 'Group Relative Policy Optimization',
+      steps: [['Sample a group', 'The policy writes G responses to the same prompt, for example 8 or 16.'],
+              ['Score each', 'A checker or reward model gives each response a reward. For math, a rule can check the final answer.'],
+              ['Compare in the group', 'Advantage is how far a response sits above or below the group average, in standard deviations.'],
+              ['Clipped update', 'The same clipped update as PPO, usually with a KL term to the reference.']],
+      models: [['policy', 1], ['reference', 0], ['reward model or checker', 0]],
+      data: 'Prompts only, plus a reward from a rule-based checker or a reward model.',
+      use: 'Answers can be checked automatically, as with math, code and format rules.' }
+  };
+  Object.keys(methods).forEach(function (k) {
+    var m = methods[k];
+    var flow = $('#m-flow-' + k), chips = $('#m-chips-' + k), facts = $('#m-facts-' + k);
+    m.steps.forEach(function (s) {
+      var li = el('li');
+      li.appendChild(el('b', null, s[0]));
+      li.appendChild(el('span', null, s[1]));
+      flow.appendChild(li);
+    });
+    m.models.forEach(function (x) {
+      chips.appendChild(el('span', 'tok ' + (x[1] ? 'trained' : 'masked'), x[0] + ' · ' + (x[1] ? 'updated' : 'frozen')));
+    });
+    [['Stands for', m.full], ['Data', m.data], ['Use it when', m.use]].forEach(function (r) {
+      facts.appendChild(el('dt', null, r[0]));
+      facts.appendChild(el('dd', null, r[1]));
+    });
+  });
+
+  /* ---------- SFT: loss mask ---------- */
+  var promptToks = ['<|user|>', 'How', 'do', 'I', 'undo', 'my', 'last', 'git', 'commit', 'but', 'keep', 'my', 'changes', '?', '<|end|>', '<|assistant|>'];
+  var respToks = ['Run', 'git', 'reset', '--soft', 'HEAD~1', '.', 'Your', 'changes', 'stay', 'staged', '.', '<|end|>'];
+  var rp = $('#row-prompt'), rr = $('#row-resp'), cells = $('#cells');
+  var pEls = promptToks.map(function (t) { var e = el('span', 'tok', t); rp.appendChild(e); return e; });
+  var rEls = respToks.map(function (t) { var e = el('span', 'tok', t); rr.appendChild(e); return e; });
+  var cEls = [];
+  for (var ci = 0; ci < promptToks.length + respToks.length; ci++) { var cc = el('i'); cells.appendChild(cc); cEls.push(cc); }
+  function renderMask() {
+    var masked = $('#mask').checked;
+    pEls.forEach(function (e) { e.className = 'tok ' + (masked ? 'masked' : 'trained'); });
+    rEls.forEach(function (e) { e.className = 'tok trained'; });
+    var n = masked ? respToks.length : promptToks.length + respToks.length;
+    cEls.forEach(function (c, i) { c.className = (masked ? i >= promptToks.length : true) ? 'on' : ''; });
+    $('#count').innerHTML = 'Loss is computed on <b>' + n + '</b> of <b>' + (promptToks.length + respToks.length) + '</b> tokens.';
+  }
+  $('#mask').addEventListener('change', renderMask);
+  renderMask();
+
+  /* ---------- SFT: training step ---------- */
+  var cands = [
+    { t: 'Run', l: 1.2, target: true },
+    { t: 'Sure', l: 1.9 },
+    { t: 'To', l: 1.6 },
+    { t: 'You', l: 1.5 },
+    { t: 'Use', l: 1.0 },
+    { t: 'I', l: 0.6 }
+  ];
+  var GAIN = 5, TAU = 100, MAXS = 300;
+  function probs(s) {
+    var add = GAIN * (1 - Math.exp(-s / TAU));
+    var z = cands.map(function (c) { return c.l + (c.target ? add : 0); });
+    var m = Math.max.apply(null, z);
+    var e = z.map(function (v) { return Math.exp(v - m); });
+    var sum = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (v) { return v / sum; });
+  }
+  function lossAt(s) { return -Math.log(probs(s)[0]); }
+  var pbox = $('#probs'), pRows = [];
+  cands.forEach(function (c) {
+    var row = el('div', 'prob');
+    row.appendChild(el('span', 't' + (c.target ? ' target' : ''), c.t));
+    var bar = el('div', 'bar'); var fill = el('span', c.target ? 'hit' : ''); bar.appendChild(fill);
+    row.appendChild(bar);
+    var v = el('span', 'v'); row.appendChild(v);
+    pbox.appendChild(row);
+    pRows.push({ fill: fill, v: v });
+  });
+  var trChart = makeChart($('#tr-chart'), {
+    x0: 0, x1: MAXS, y0: 0, y1: 2.2, area: true,
+    xt: [0, 100, 200, 300], yt: [0, 0.5, 1, 1.5, 2],
+    xf: function (v) { return String(v); }, yf: function (v) { return v.toFixed(1); },
+    xlab: 'training steps', ylab: 'loss',
+    curves: [lossAt]
+  });
+  var slider = $('#steps');
+  function renderTrain() {
+    var s = +slider.value, p = probs(s);
+    p.forEach(function (v, i) {
+      pRows[i].fill.style.width = (v * 100).toFixed(1) + '%';
+      pRows[i].v.textContent = (v * 100).toFixed(1) + '%';
+    });
+    $('#r-step').textContent = s;
+    $('#r-p').textContent = (p[0] * 100).toFixed(0) + '%';
+    $('#r-loss').textContent = lossAt(s).toFixed(2);
+    trChart.move(s, lossAt(s));
+  }
+  slider.addEventListener('input', renderTrain);
+  var timer = null, playBtn = $('#play');
+  function setPlaying(on) {
+    if (on) {
+      if (+slider.value >= MAXS) slider.value = 0;
+      playBtn.textContent = 'Pause';
+      timer = setInterval(function () {
+        slider.value = Math.min(MAXS, +slider.value + 2);
+        renderTrain();
+        if (+slider.value >= MAXS) setPlaying(false);
+      }, 40);
+    } else {
+      if (timer) clearInterval(timer);
+      timer = null; playBtn.textContent = 'Play';
+    }
+  }
+  playBtn.addEventListener('click', function () { setPlaying(!timer); });
+  slider.addEventListener('pointerdown', function () { if (timer) setPlaying(false); });
+  renderTrain();
+
+  /* ---------- DPO ---------- */
+  var dpoChart = makeChart($('#dpo-chart'), {
+    x0: -5, x1: 5, y0: 0, y1: 5.2,
+    xt: [-4, -2, 0, 2, 4], yt: [0, 1, 2, 3, 4, 5],
+    xf: function (v) { return String(v).replace('-', '−'); }, yf: function (v) { return String(v); },
+    xlab: 'β × margin', ylab: 'loss',
+    curves: [function (x) { return softplus(-x); }]
+  });
+  function renderDpo() {
+    var c = +$('#dc').value, r = +$('#dr').value, b = +radioVal('#beta');
+    var m = c - r, x = b * m, l = softplus(-x), p = sig(x);
+    $('#dc-v').textContent = sgn(c, 1);
+    $('#dr-v').textContent = sgn(r, 1);
+    $('#d-m').textContent = sgn(m, 1);
+    $('#d-x').textContent = sgn(x, 2);
+    $('#d-l').textContent = l.toFixed(2);
+    $('#d-p').textContent = (p * 100).toFixed(0) + '%';
+    dpoChart.move(x, l);
+  }
+  ['#dc', '#dr'].forEach(function (s) { $(s).addEventListener('input', renderDpo); });
+  onRadios('#beta', renderDpo);
+  $$('[data-dpo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-dpo').split(',');
+      $('#dc').value = v[0]; $('#dr').value = v[1];
+      renderDpo();
+    });
+  });
+  renderDpo();
+
+  /* ---------- PPO ---------- */
+  var EPS = 0.2;
+  function clip(r) { return Math.min(1 + EPS, Math.max(1 - EPS, r)); }
+  function ppoObj(r, A) { return Math.min(r * A, clip(r) * A); }
+  var ppoChart = makeChart($('#ppo-chart'), {
+    x0: 0.4, x1: 1.6, y0: -1.8, y1: 1.8,
+    xt: [0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6], yt: [-1, 0, 1],
+    xf: function (v) { return v.toFixed(1); }, yf: function (v) { return String(v).replace('-', '−'); },
+    xlab: 'ratio r', ylab: 'objective', zone: [1 - EPS, 1 + EPS],
+    curves: [function (r) { return ppoObj(r, 1); }, function (r) { return ppoObj(r, -1); }]
+  });
+  var ROLL = {
+    '1': { text: 'Install it with pip install requests. If you have more than one Python version, run python -m pip install requests so it goes to the interpreter that runs your script.', reward: 8, exp: 5 },
+    '-1': { text: 'That error means Python could not find a module. Modules are an important part of Python programming, so you may want to read the documentation.', reward: 2, exp: 5 }
+  };
+  function renderPpo() {
+    var key = radioVal('#adv'), A = +key, r = +$('#ratio').value;
+    var ro = ROLL[key], adv = ro.reward - ro.exp;
+    $('#ro-resp').textContent = ro.text;
+    $('#ro-reward').textContent = ro.reward.toFixed(1);
+    $('#ro-exp').textContent = ro.exp.toFixed(1);
+    var ae = $('#ro-adv'); ae.textContent = sgn(adv, 1); ae.style.color = adv > 0 ? 'var(--accent)' : 'var(--loss)';
+    var obj = ppoObj(r, A);
+    var flows = A > 0 ? r < 1 + EPS - 1e-9 : r > 1 - EPS + 1e-9;
+    $('#ratio-v').textContent = r.toFixed(2);
+    $('#ppo-obj').textContent = sgn(obj, 2);
+    var g = $('#ppo-g');
+    g.textContent = flows ? 'flows' : 'blocked';
+    g.style.color = flows ? 'var(--accent)' : 'var(--loss)';
+    $('#ppo-status').innerHTML = flows
+      ? '<span class="st-ok">The objective still changes with r here.</span> The update keeps ' + (A > 0 ? 'raising' : 'lowering') + ' this token’s probability.'
+      : '<span class="st-no">The objective is flat here.</span> The policy has already moved far enough in the direction this advantage asks for, so there is no gradient and the update stops pushing.';
+    ppoChart.paths.forEach(function (p, i) { p.classList.toggle('dim', (i === 0) !== (A > 0)); });
+    ppoChart.move(r, obj);
+  }
+  $('#ratio').addEventListener('input', renderPpo);
+  onRadios('#adv', renderPpo);
+  renderPpo();
+
+  /* ---------- GRPO ---------- */
+  var G_WRONG = ['398', '418', '406', '412', '428', '384', '414', '402'];
+  var gState = [1, 0, 0, 1, 0, 0, 1, 0];
+  var gRows = $('#g-rows'), gEls = [];
+  gState.forEach(function (_, i) {
+    var row = el('div', 'grow');
+    var b = el('button', 'samp'); b.type = 'button';
+    var n = el('span'), a = el('span');
+    b.appendChild(n); b.appendChild(a);
+    var bar = el('div', 'dbar');
+    var pos = el('i', 'pos'), neg = el('i', 'neg');
+    bar.appendChild(pos); bar.appendChild(neg);
+    var v = el('span', 'gv');
+    row.appendChild(b); row.appendChild(bar); row.appendChild(v);
+    gRows.appendChild(row);
+    b.addEventListener('click', function () { gState[i] = gState[i] ? 0 : 1; renderG(); });
+    gEls.push({ b: b, n: n, a: a, pos: pos, neg: neg, v: v });
+  });
+  function renderG() {
+    var n = gState.length;
+    var sum = gState.reduce(function (s, x) { return s + x; }, 0);
+    var mean = sum / n;
+    var sd = Math.sqrt(gState.reduce(function (s, x) { return s + (x - mean) * (x - mean); }, 0) / n);
+    gState.forEach(function (x, i) {
+      var adv = sd < 1e-9 ? 0 : (x - mean) / sd;
+      var e = gEls[i], ans = x ? '408' : G_WRONG[i];
+      e.b.className = 'samp ' + (x ? 'ok' : 'bad');
+      e.b.setAttribute('aria-pressed', x ? 'true' : 'false');
+      e.b.setAttribute('aria-label', 'Sample ' + (i + 1) + ', final answer ' + ans + ', ' + (x ? 'correct' : 'incorrect') + '. Press to flip.');
+      e.n.textContent = 'S' + (i + 1);
+      e.a.textContent = ans + ' ' + (x ? '✓' : '✗');
+      var w = Math.min(50, Math.abs(adv) / 2.7 * 50);
+      e.pos.style.width = adv > 0 ? w + '%' : '0';
+      e.neg.style.width = adv < 0 ? w + '%' : '0';
+      e.v.textContent = sgn(adv, 2);
+    });
+    $('#g-correct').textContent = sum + ' of ' + n;
+    $('#g-mean').textContent = mean.toFixed(2);
+    $('#g-std').textContent = sd.toFixed(2);
+    $('#g-note').textContent = sd < 1e-9
+      ? 'Every sample got the same reward, so every advantage is 0 and this prompt gives no learning signal.'
+      : 'Correct answers get a positive advantage and wrong ones a negative one. The fewer correct answers there are, the more each correct answer is worth.';
+  }
+  $$('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = +b.getAttribute('data-preset');
+      var order = [3, 0, 6, 1, 4, 2, 5, 7];
+      gState = gState.map(function () { return 0; });
+      for (var i = 0; i < k; i++) gState[order[i]] = 1;
+      renderG();
+    });
+  });
+  renderG();
+
+  /* ---------- FFT memory ---------- */
+  function renderFft() {
+    var m = MODELS[radioVal('#fm-model')], opt = +radioVal('#fm-opt');
+    var parts = [['Weights (bf16)', 2, '--c1'], ['Gradients (bf16)', 2, '--c2'], ['Master weights (fp32)', 4, '--c3'], ['Optimizer states', opt, '--c4']];
+    var bpp = parts.reduce(function (s, p) { return s + p[1]; }, 0);
+    var total = m.n * bpp / 1e9;
+    var bar = $('#fm-bar'), lg = $('#fm-legend');
+    bar.innerHTML = ''; lg.innerHTML = '';
+    parts.forEach(function (p) {
+      var seg = el('i'); seg.style.width = (p[1] / bpp * 100) + '%'; seg.style.background = 'var(' + p[2] + ')';
+      bar.appendChild(seg);
+      var sp = el('span', null, p[0] + ' · ' + fmtGB(m.n * p[1] / 1e9));
+      sp.style.setProperty('--sw', 'var(' + p[2] + ')');
+      lg.appendChild(sp);
+    });
+    bar.setAttribute('aria-label', 'Memory by component: ' + parts.map(function (p) { return p[0] + ' ' + fmtGB(m.n * p[1] / 1e9); }).join(', '));
+    $('#fm-total').textContent = fmtGB(total);
+    $('#fm-bpp').textContent = bpp + ' B';
+    $('#fm-gpus').textContent = Math.max(1, Math.ceil(total / (80 * 0.85)));
+  }
+  onRadios('#fm-model', renderFft); onRadios('#fm-opt', renderFft);
+  renderFft();
+
+  /* ---------- Adapters: types ---------- */
+  var ADP = {
+    bottleneck: {
+      svg: '<rect class="m-box" x="20" y="45" width="120" height="60" rx="5"/><text class="m-small" x="80" y="72" text-anchor="middle">frozen layer</text><text class="m-small" x="80" y="88" text-anchor="middle">(attention or MLP)</text>'
+         + '<rect class="m-lora" x="180" y="50" width="76" height="50" rx="5"/><text class="m-small" x="218" y="72" text-anchor="middle">down → up</text><text class="m-small" x="218" y="88" text-anchor="middle">adapter</text>'
+         + '<path class="arrow" d="M0 75 H20"/><path class="arrow" d="M140 75 H180"/><path class="arrow" d="M256 75 H336"/>'
+         + '<text class="m-small" x="170" y="140" text-anchor="middle">runs after the layer, in series</text>',
+      rows: [['Where it sits', 'A small block inserted after a layer: shrink to a narrow size, apply a nonlinearity, expand back.'],
+             ['Size', 'A few percent of the model.'],
+             ['Inference cost', 'Adds a little latency, since it is extra computation in the forward path that cannot be folded into the weights.']] },
+    prefix: {
+      svg: '<rect class="m-lora" x="8" y="60" width="30" height="30" rx="4"/><text class="m-small" x="23" y="79" text-anchor="middle">p1</text>'
+         + '<rect class="m-lora" x="42" y="60" width="30" height="30" rx="4"/><text class="m-small" x="57" y="79" text-anchor="middle">p2</text>'
+         + '<rect class="m-box" x="84" y="60" width="44" height="30" rx="4"/><text class="m-small" x="106" y="79" text-anchor="middle">The</text>'
+         + '<rect class="m-box" x="132" y="60" width="44" height="30" rx="4"/><text class="m-small" x="154" y="79" text-anchor="middle">cat</text>'
+         + '<path class="arrow" d="M180 75 H206"/>'
+         + '<rect class="m-box" x="208" y="45" width="124" height="60" rx="5"/><text class="m-small" x="270" y="80" text-anchor="middle">frozen model</text>'
+         + '<text class="m-small" x="40" y="112" text-anchor="middle">learned</text><text class="m-small" x="130" y="112" text-anchor="middle">your tokens</text>'
+         + '<text class="m-small" x="170" y="145" text-anchor="middle">learned vectors are prepended to the input</text>',
+      rows: [['Where it sits', 'Prompt tuning learns vectors added at the input. Prefix tuning learns them for the keys and values of every layer.'],
+             ['Size', 'Well under 1% of the model.'],
+             ['Inference cost', 'The learned vectors use up part of the context window, but no extra layers run.']] },
+    lora: {
+      svg: '<path class="line-only" d="M0 70 H110"/><path class="arrow" d="M110 70 H122"/>'
+         + '<rect class="m-box" x="124" y="40" width="96" height="60" rx="5"/><text class="m-small" x="172" y="66" text-anchor="middle">W</text><text class="m-small" x="172" y="82" text-anchor="middle">frozen</text>'
+         + '<path class="line-only" d="M60 70 V128 H136"/>'
+         + '<rect class="m-lora" x="138" y="112" width="74" height="32" rx="5"/><text class="m-small" x="175" y="132" text-anchor="middle">B · A</text>'
+         + '<path class="line-only" d="M212 128 H282 V84"/>'
+         + '<path class="line-only" d="M220 70 H268"/>'
+         + '<circle cx="282" cy="70" r="13" class="m-box"/><text class="m-op" x="282" y="77" text-anchor="middle">+</text>'
+         + '<path class="arrow" d="M295 70 H336"/>'
+         + '<text class="m-small" x="170" y="20" text-anchor="middle">a low-rank branch runs beside the weights</text>',
+      rows: [['Where it sits', 'A parallel low-rank update B·A next to existing weight matrices. Its output is added to the original output.'],
+             ['Size', 'Typically 0.1% to 2% of the model, depending on rank and layers.'],
+             ['Inference cost', 'None after merging B·A into W. Unmerged, it costs one small extra branch per layer.']] }
+  };
+  function renderAdp() {
+    var a = ADP[radioVal('#adp-seg')];
+    $('#adp-g').innerHTML = a.svg;
+    var f = $('#adp-facts'); f.innerHTML = '';
+    a.rows.forEach(function (r) { f.appendChild(el('dt', null, r[0])); f.appendChild(el('dd', null, r[1])); });
+  }
+  onRadios('#adp-seg', renderAdp);
+  renderAdp();
+
+  /* ---------- Adapters: storage ---------- */
+  function renderStore() {
+    var n = +$('#tasks').value;
+    var base = MODELS['8B'].n * 2;
+    var ad = loraParams(MODELS['8B'], 16, 'all') * 2;
+    var full = n * base, ada = base + n * ad;
+    $('#tasks-v').textContent = n;
+    $('#st-full').textContent = fmtBytes(full);
+    $('#st-ad').textContent = fmtBytes(ada);
+    $('#st-bar').style.width = (ada / full * 100).toFixed(1) + '%';
+  }
+  $('#tasks').addEventListener('input', renderStore);
+  renderStore();
+
+  /* ---------- LoRA sizing ---------- */
+  function renderLora() {
+    var m = MODELS[radioVal('#lr-model')], r = +radioVal('#lr-rank'), t = radioVal('#lr-target');
+    var p = loraParams(m, r, t);
+    $('#lr-params').textContent = fmtP(p);
+    $('#lr-pct').textContent = (p / m.n * 100).toFixed(2) + '%';
+    $('#lr-file').textContent = fmtBytes(p * 2);
+  }
+  onRadios('#lr-model', renderLora); onRadios('#lr-rank', renderLora); onRadios('#lr-target', renderLora);
+  renderLora();
+
+  /* ---------- QLoRA: quantization demo ---------- */
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var NW = 32, baseW = [];
+  (function () {
+    var rand = rng(7);
+    for (var i = 0; i < NW; i++) {
+      var s = 0; for (var k = 0; k < 6; k++) s += rand();
+      var v = (s - 3) * 1.414;
+      baseW.push(Math.max(-2.6, Math.min(2.6, v)));
+    }
+  })();
+  function renderQuant() {
+    var bits = +radioVal('#q-bits'), outlier = $('#q-out').checked;
+    var w = baseW.slice();
+    if (outlier) w[12] = 6;
+    var absmax = Math.max.apply(null, w.map(Math.abs));
+    var n = Math.pow(2, bits), step = 2 * absmax / (n - 1);
+    var q = w.map(function (v) { return Math.round((v + absmax) / step) * step - absmax; });
+    var errSum = 0, magSum = 0;
+    w.forEach(function (v, i) { errSum += Math.abs(v - q[i]); magSum += Math.abs(v); });
+    $('#q-levels').textContent = n;
+    $('#q-bytes').textContent = (bits / 8).toString();
+    $('#q-err').textContent = (errSum / magSum * 100).toFixed(1) + '%';
+    var Lm = 40, Rm = 12, T = 14, PW = 360 - Lm - Rm, PH = 150;
+    var ymax = Math.ceil(absmax * 2) / 2;
+    function X(i) { return Lm + (i + 0.5) / NW * PW; }
+    function Y(v) { return T + (1 - (v + ymax) / (2 * ymax)) * PH; }
+    var g = '';
+    [-ymax, 0, ymax].forEach(function (v) {
+      g += '<line class="grid" x1="' + Lm + '" x2="' + (Lm + PW) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+      g += '<text class="ax" x="' + (Lm - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v > 0 ? '+' : '') + v.toFixed(1).replace('-', '−') + '</text>';
+    });
+    if (n <= 16) {
+      for (var j = 0; j < n; j++) {
+        var lv = -absmax + j * step;
+        g += '<line class="grid" stroke-dasharray="2 4" x1="' + Lm + '" x2="' + (Lm + PW) + '" y1="' + Y(lv) + '" y2="' + Y(lv) + '"/>';
+      }
+    }
+    w.forEach(function (v, i) {
+      g += '<line class="qerr" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + Y(v) + '" y2="' + Y(q[i]) + '"/>';
+    });
+    w.forEach(function (v, i) {
+      g += '<circle class="qdot-o" cx="' + X(i) + '" cy="' + Y(v) + '" r="3.2"/>';
+    });
+    q.forEach(function (v, i) {
+      g += '<circle class="qdot-q" cx="' + X(i) + '" cy="' + Y(v) + '" r="2.2"/>';
+    });
+    g += '<text class="ax" x="' + Lm + '" y="' + (T + PH + 22) + '">weight index →</text>';
+    $('#q-chart').innerHTML = g;
+  }
+  onRadios('#q-bits', renderQuant); $('#q-out').addEventListener('change', renderQuant);
+  renderQuant();
+
+  /* ---------- QLoRA: memory compare ---------- */
+  var GPUS = [16, 24, 48, 80];
+  function renderQm() {
+    var m = MODELS[radioVal('#qm-model')];
+    var A = loraParams(m, 16, 'all');
+    var full = m.n * 16 / 1e9, lora = (m.n * 2 + A * 16) / 1e9, ql = (m.n * 0.5 + A * 16) / 1e9;
+    $('#qm-full').textContent = fmtGB(full);
+    $('#qm-lora').textContent = fmtGB(lora);
+    $('#qm-qlora').textContent = fmtGB(ql);
+    $('#qm-lbar').style.width = (lora / full * 100).toFixed(1) + '%';
+    $('#qm-qbar').style.width = (ql / full * 100).toFixed(1) + '%';
+    var f = $('#qm-fits'); f.innerHTML = '';
+    f.appendChild(el('span', 'h', ''));
+    GPUS.forEach(function (g) { f.appendChild(el('span', 'h', g + ' GB')); });
+    [['Full', full], ['LoRA', lora], ['QLoRA', ql]].forEach(function (r) {
+      f.appendChild(el('span', null, r[0]));
+      GPUS.forEach(function (g) {
+        var ok = r[1] <= 0.85 * g;
+        f.appendChild(el('span', ok ? 'y' : 'n', ok ? '✓ fits' : '✗ no'));
+      });
+    });
+  }
+  onRadios('#qm-model', renderQm);
+  renderQm();
+
+  /* ---------- LoRA code toggle and copy buttons ---------- */
+  function renderCode() {
+    var v = radioVal('#code-seg');
+    $('#pre-lora').hidden = v !== 'lora';
+    $('#pre-qlora').hidden = v !== 'qlora';
+  }
+  onRadios('#code-seg', renderCode);
+  renderCode();
+  function wireCopy(btnId, getEl) {
+    var btn = $(btnId);
+    btn.addEventListener('click', function () {
+      var code = getEl();
+      var done = function (msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy'; }, 1800); };
+      var fallback = function () {
+        try {
+          var rg = document.createRange(); rg.selectNodeContents(code);
+          var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+        } catch (e) {}
+        done('Selected');
+      };
+      try {
+        navigator.clipboard.writeText(code.textContent).then(function () { done('Copied'); }, fallback);
+      } catch (e) { fallback(); }
+    });
+  }
+  wireCopy('#copy-sft', function () { return $('#code-sft'); });
+  wireCopy('#copy-lora', function () { return radioVal('#code-seg') === 'qlora' ? $('#code-qlora') : $('#code-lora'); });
+
+  /* ---------- Compare: recommender ---------- */
+  var RC_METHOD = {
+    demos: ['SFT', 'You have examples of the answers you want, so imitate them.'],
+    pairs: ['DPO', 'You have chosen and rejected answers. DPO learns from them without a reward model or sampling.'],
+    checks: ['GRPO', 'You can score answers automatically. GRPO samples a group per prompt and rewards the ones that pass.'],
+    reward: ['PPO', 'You already have a reward model. PPO optimizes against it, with a value model and a reference alongside.']
+  };
+  var RC_STYLE = {
+    '8B': {
+      '24': ['QLoRA', 'An 8B base in 4 bits needs about 5 GB of training state, which leaves room for activations on a 24 GB card. Plain LoRA is possible but tight.'],
+      '80': ['LoRA', 'The bf16 base is about 16 GB and the whole LoRA state about 17 GB, so it fits one 80 GB GPU with room for long sequences.'],
+      'multi': ['LoRA, or FFT with lots of data', 'Sharded across GPUs, full fine-tuning of 8B is feasible at about 130 GB of state. Choose it for a large, clean dataset and a big shift in behavior.']
+    },
+    '70B': {
+      '24': ['No single-GPU route', 'Even in 4 bits the 70B base is about 35 GB. Try an 8B model, or use a card with more memory.'],
+      '80': ['QLoRA', 'The 4-bit weights take about 35 GB and the adapters about 3 GB, which fits one 80 GB GPU.'],
+      'multi': ['LoRA with sharding', 'The bf16 base is about 141 GB, so spread it across GPUs. Full fine-tuning needs over 1 TB of state.']
+    }
+  };
+  function renderReco() {
+    var m = RC_METHOD[radioVal('#rc-data')], s = RC_STYLE[radioVal('#rc-size')][radioVal('#rc-gpu')];
+    $('#rc-title').textContent = m[0] + ' · ' + s[0];
+    var f = $('#rc-facts'); f.innerHTML = '';
+    var rows = [['Method', m[1]], ['Update style', s[1]]];
+    if (m[0] !== 'SFT' && s[0].indexOf('LoRA') > -1) rows.push(['Reference model', 'With adapters, the frozen reference is the same base with the adapter switched off, so it costs no extra memory.']);
+    if (m[0] === 'PPO') rows.push(['Budget', 'PPO also needs a reward model and a value model in memory, so plan for more than the figures above.']);
+    rows.forEach(function (r) { f.appendChild(el('dt', null, r[0])); f.appendChild(el('dd', null, r[1])); });
+  }
+  onRadios('#rc-data', renderReco); onRadios('#rc-gpu', renderReco); onRadios('#rc-size', renderReco);
+  renderReco();
+
+  /* ---------- Quizzes ---------- */
+  var QUIZ = {
+    start: [
+      { q: 'You give an untuned base model the text “Summarize this in one sentence:” followed by a news article. What does it most likely do?',
+        o: ['Write a one-sentence summary, since it understood the instruction',
+            'Keep writing in the style of the document, for example more of the article or another instruction line',
+            'Refuse, because it was never trained to summarize',
+            'Return an error, because no chat template was provided'], a: 1,
+        why: 'Pretraining only teaches next-token prediction, so the model continues whatever the text looks like. Large base models can sometimes follow an instruction, especially with a few examples in the prompt, but not dependably. Tuning is what makes it dependable.' },
+      { q: 'A teammate says, “We picked DPO, so we have to fully fine-tune every weight.” What is wrong with that?',
+        o: ['Nothing, because DPO is only defined for full fine-tuning',
+            'DPO can run with FFT, LoRA or QLoRA, since the method sets the learning signal and not how weights are updated',
+            'DPO can only run with QLoRA',
+            'DPO needs no weight updates at all'], a: 1,
+        why: 'Method and update style are separate choices. DPO decides what the model learns from, which is preference pairs. FFT, LoRA and QLoRA decide which parameters are trained and how much memory that takes.' },
+      { q: 'You have 5,000 math problems with verified final answers, but no worked solutions and no preference labels. Which method uses that data most directly?',
+        o: ['SFT, because the answers are labels',
+            'DPO, because each answer defines a preference',
+            'GRPO, which samples several attempts per problem and rewards the ones whose final answer is right',
+            'Pretraining on the final answers alone'], a: 2,
+        why: 'SFT needs the full response the model should write, and DPO needs chosen and rejected pairs. A checkable final answer gives you a reward for each sampled attempt, which is what GRPO uses. PPO could use a checker too, but it brings a value model along.' },
+      { q: 'After tuning on a few thousand examples, a model answers in a consistent, friendly format. What most likely changed?',
+        o: ['It learned many new facts about the world',
+            'Its vocabulary and context length grew',
+            'It learned to present what it already knew in the style the examples show',
+            'It was retrained from scratch on the new examples'], a: 2,
+        why: 'Facts come almost entirely from pretraining. A small tuning set mostly teaches format, tone and behavior. That is also why a few hundred clean examples can go a long way, and why tuning is not a reliable way to add large amounts of new knowledge.' }
+    ],
+    sft: [
+      { q: 'A chat dataset has long system prompts and short answers. You compute the loss on every token, including the prompt. What is the main cost?',
+        o: ['Training crashes because prompt and response lengths differ',
+            'Most of the gradient signal goes to predicting text the model will never have to write',
+            'The model forgets the chat template',
+            'Nothing, since more graded tokens always means better learning'], a: 1,
+        why: 'Prompt tokens are inputs at inference time, so predicting them teaches nothing you will use, and with long prompts they dominate the loss. Masking them focuses training on the response. Some setups do train on everything, but it is a choice and not a free win.' },
+      { q: 'After tuning, the model answers correctly, then keeps going and invents a new “User:” turn. What is the most likely cause?',
+        o: ['The learning rate was too high',
+            'The batch size was too small',
+            'The model needs more epochs',
+            'The end-of-turn token was missing or masked in the training targets, so it never learned to stop'], a: 3,
+        why: 'Stopping is a behavior the model has to be taught like any other: it must see the end-of-turn token as a graded target. If that token is left out or masked, nothing ever teaches the model to emit it.' },
+      { q: 'You have 800 hand-checked examples and 40,000 scraped ones with uneven quality and many wrong answers. What is a sensible first experiment?',
+        o: ['Train on the 800, evaluate, then add scraped data only where it helps',
+            'Train on all 40,000, since scale averages out the noise',
+            'Train on the 40,000, then repeat the 800 for ten epochs',
+            'Skip SFT and go straight to preference tuning'], a: 0,
+        why: 'SFT mostly teaches style and behavior, so clean data matters more than volume. LIMA used about 1,000 curated examples. Start small and clean, measure, then add data in a way you can evaluate.' },
+      { q: 'Training loss falls from 0.8 to 0.1 over three epochs. Validation loss is lowest after epoch 1, then rises. What should you do?',
+        o: ['Keep the epoch 3 model, since lower training loss means a better model',
+            'Raise the learning rate to push past the rise',
+            'Use the epoch 1 checkpoint, or train for fewer epochs on more varied data',
+            'Delete the validation set so the curve looks clean'], a: 2,
+        why: 'Falling training loss with rising validation loss is overfitting: the model is memorizing the examples. Pick the checkpoint where validation loss was lowest, and consider fewer epochs or more varied data.' },
+      { q: 'You trained with one chat template, but your serving stack applies a different one with different special tokens. What should you expect?',
+        o: ['No effect, since special tokens are ordinary text',
+            'Worse answers, because the model sees a format it was never trained on',
+            'Faster inference at the same quality',
+            'The model quietly relearns the new template while it runs'], a: 1,
+        why: 'The model learned that its response begins after specific marker tokens. Change the markers and the input no longer looks like the training data. Use the same template for training and serving.' }
+    ],
+    dpo: [
+      { q: 'Which dataset can train DPO directly?',
+        o: ['50,000 prompts, each with one gold answer',
+            '50,000 prompts, each with a preferred and a rejected answer',
+            '50,000 prompts with a pass/fail score from a checker and no answer pairs',
+            '50,000 unlabeled documents'], a: 1,
+        why: 'DPO learns from comparisons. Each example needs two answers to the same prompt and a label for which is better. One gold answer per prompt is SFT data, and per-sample scores are the kind of signal GRPO uses.' },
+      { q: 'Why does DPO keep a frozen reference model?',
+        o: ['To generate new answers during training',
+            'To supply the chosen answers',
+            'To compute the value baseline',
+            'To measure how far the policy has moved from where it started, so it cannot drift freely'], a: 3,
+        why: 'The loss compares the policy’s log-probabilities with the reference’s. That anchor keeps training from wandering off. With LoRA, the reference can be the same base with the adapter switched off.' },
+      { q: 'Two runs use the same data. One uses β = 0.5 and the other β = 0.05. Which statement is right?',
+        o: ['With larger β, a given shift counts for more, so the policy tends to stay closer to the reference',
+            'Larger β lets the policy move further from the reference',
+            'β sets the learning rate',
+            'β only matters at inference time'], a: 0,
+        why: 'β acts like the strength of the pull toward the reference. A large β saturates the loss after a small shift, so updates stop sooner. A small β allows bigger moves, which can raise preference scores and can also drift or overfit.' },
+      { q: 'Your chosen answers are good, but every rejected answer is obviously broken, such as random text. What should you expect?',
+        o: ['Strong gains, since the contrast is large',
+            'Little learning about subtle preferences, because every pair is easy and the loss drops without teaching much',
+            'Training diverges',
+            'The reference model becomes useless'], a: 1,
+        why: 'DPO learns from the difference between the two answers. If the difference is trivial, the model learns to avoid garbage, which it mostly already does. Pairs where both answers are plausible and one is better carry the useful signal.' }
+    ],
+    ppo: [
+      { q: 'PPO uses the ratio r = π_new(token) / π_old(token) with ε = 0.2. A token has a positive advantage and r = 1.5. What gradient does it contribute?',
+        o: ['A larger gradient than usual, since r is big',
+            'A reversed gradient',
+            'None. The objective is clipped at 1.2, so there is no further push to raise it',
+            'The same gradient as at r = 1'], a: 2,
+        why: 'With a positive advantage the objective is min(r·A, clip(r)·A), which stops growing once r passes 1 + ε. The probability has already risen as much as one round of updates is allowed to, so the token stops contributing.' },
+      { q: 'A token has a negative advantage, but its probability went up (r = 1.5). What happens?',
+        o: ['It is clipped, so no gradient',
+            'The gradient still flows, pushing the probability back down',
+            'The sample is discarded',
+            'The advantage flips sign'], a: 1,
+        why: 'PPO takes the minimum of the clipped and unclipped terms, which is the more pessimistic one. When the policy moved the wrong way, clipping does not shield it, so the correction is kept. Clipping only removes the push when the change already went in the helpful direction.' },
+      { q: 'Why does PPO clip updates at all?',
+        o: ['To keep each update close to the policy that produced the samples, whose data stops being valid as the policy changes',
+            'To make the reward model more accurate',
+            'To reduce the number of models in memory',
+            'To make outputs more random'], a: 0,
+        why: 'The samples were drawn from the old policy. After a few updates the new policy no longer matches them, so a big step would rest on stale data. The clip keeps each step small enough to trust.' },
+      { q: 'Which models does a typical RLHF-style PPO run keep in memory?',
+        o: ['The policy only',
+            'The policy and a frozen reference',
+            'The policy, a frozen reference, a reward model and a value model',
+            'The policy and two reward models'], a: 2,
+        why: 'The policy generates and is trained. The reference anchors it through the KL penalty. The reward model scores responses, and the value model predicts expected reward so the advantage can be computed. This is why PPO is the heaviest of the three RL-style methods.' },
+      { q: 'You remove the KL penalty and keep optimizing a learned reward model for many steps. What is the main risk?',
+        o: ['Training becomes slower',
+            'The value model stops working',
+            'The model forgets its tokenizer',
+            'The policy exploits quirks of the reward model, such as long flattering answers that score high without being better'], a: 3,
+        why: 'A learned reward model is only a proxy for what people want. Optimized hard, the policy finds inputs the proxy over-rewards, which is called reward hacking. The KL penalty limits how far it can wander.' }
+    ],
+    grpo: [
+      { q: 'What does GRPO use in place of PPO’s value model?',
+        o: ['The average reward of a group of samples for the same prompt',
+            'A second, larger policy',
+            'The reference model’s reward',
+            'A fixed constant'], a: 0,
+        why: 'Several answers to one prompt give a baseline without a learned value network. An answer is good if it scored above its siblings, and bad if it scored below them.' },
+      { q: 'A prompt gets 8 samples. 2 are correct (reward 1) and 6 are wrong (reward 0). Roughly what advantage does each correct sample get?',
+        o: ['+0.25, the mean reward',
+            '+0.75, the reward minus the mean',
+            '+1.73, the reward minus the mean, divided by the standard deviation',
+            '+1.00'], a: 2,
+        why: 'The mean is 0.25 and the standard deviation is √(0.25 × 0.75) ≈ 0.43, so (1 − 0.25) / 0.43 ≈ 1.73. Each wrong sample gets about −0.58. Rare successes are weighted more heavily.' },
+      { q: 'All 8 samples for a prompt are wrong. What does GRPO learn from that prompt?',
+        o: ['It pushes all eight samples down hard',
+            'Nothing, because every advantage is 0',
+            'It copies the longest sample',
+            'It switches to supervised fine-tuning'], a: 1,
+        why: 'Every reward equals the group mean, so every advantage is zero. Prompts that are always right or always wrong teach nothing. That is why practitioners filter for prompts of middling difficulty, or increase the group size.' },
+      { q: 'For which task is a rule-based reward most practical?',
+        o: ['Choosing the funniest joke',
+            'Deciding which poem is more moving',
+            'Checking whether a reply sounds polite',
+            'Code that must pass a set of unit tests'], a: 3,
+        why: 'GRPO works best when a program can score an answer: unit tests, a math answer, a format rule. Humor, mood and politeness need a learned reward model or human labels, which brings back the cost GRPO is trying to avoid.' },
+      { q: 'You reward a math model +1 whenever its text contains the right final answer. Which behavior should you watch for?',
+        o: ['The model refuses every problem',
+            'The model learns to type more slowly',
+            'The model lists several candidate answers so the checker finds the right one',
+            'The model forgets how to add'], a: 2,
+        why: 'Any gap in the checker can be exploited. Extract exactly one answer from a fixed place, such as a boxed final answer, score only that, and add checks for format and length.' }
+    ],
+    fft: [
+      { q: 'Roughly how much memory do weights, gradients and AdamW states need to fully fine-tune a 7B model in mixed precision, before activations?',
+        o: ['About 14 GB, which is 2 bytes per parameter',
+            'About 28 GB',
+            'About 110 GB, which is roughly 16 bytes per parameter',
+            'About 7 GB'], a: 2,
+        why: 'bf16 weights (2) + bf16 gradients (2) + fp32 master weights (4) + two fp32 Adam moments (8) = 16 bytes per parameter. The 2-bytes-per-parameter figure only covers the weights, which is all you need for inference.' },
+      { q: 'A full fine-tune of an 8B model does not fit on one 80 GB GPU. Which change keeps it a true full fine-tune?',
+        o: ['Freeze the first half of the layers',
+            'Add LoRA adapters and freeze the base',
+            'Quantize the base to 4 bits and train adapters',
+            'Shard weights, gradients and optimizer states across several GPUs with FSDP or ZeRO'], a: 3,
+        why: 'Sharding spreads the same memory across devices without changing what is trained. The other options change which parameters get updated, so they are no longer full fine-tuning.' },
+      { q: 'After fully fine-tuning on legal contracts with a learning rate of 1e-4, the model writes decent contracts but now fumbles arithmetic it handled before. What is the most plausible cause?',
+        o: ['The tokenizer changed during training',
+            'The learning rate was far above the usual 1e-5 to 2e-5, so general abilities were overwritten',
+            'Contracts contain no numbers',
+            'The model got smaller during training'], a: 1,
+        why: 'Full fine-tuning can move every weight. A large step size lets the new data overwrite things the model knew, which is called catastrophic forgetting. Lower the learning rate, train fewer epochs, mix in general data, or move to LoRA.' },
+      { q: 'You need 12 task-specific versions of the same 8B base model. What does full fine-tuning imply for storage?',
+        o: ['Twelve full copies of the weights, about twelve times the model size',
+            'One shared copy plus twelve small files',
+            'No extra storage, because the weights are shared',
+            'You can keep only the last version'], a: 0,
+        why: 'Each fully tuned model has its own complete set of changed weights, about 16 GB each in bf16 for 8B. Adapters, covered in the next tab, keep one base and many small files.' },
+      { q: 'Which situation most favors full fine-tuning over LoRA?',
+        o: ['300 examples and one 24 GB GPU',
+            'You want to switch behaviors per request at serving time',
+            'A quick prototype on a laptop',
+            'Millions of examples that teach a new language, and a multi-GPU cluster'], a: 3,
+        why: 'Full fine-tuning has the most capacity to change the model and pays off with large, high-quality data and a big shift from pretraining. With small data or small hardware, adapters often come close at far lower cost.' }
+    ],
+    lora: [
+      { q: 'What do all adapter methods have in common?',
+        o: ['They update every weight, but with a smaller learning rate',
+            'The pretrained weights stay frozen and a small set of new parameters is trained alongside them',
+            'They shrink the model by pruning layers',
+            'They need no training data'], a: 1,
+        why: 'Bottleneck adapters, prefix tuning and LoRA attach different kinds of small trainable pieces. The base stays untouched, which is why one base can serve many adapters.' },
+      { q: 'LoRA computes W + (α/r)·B·A, and B starts at zero. Why start B at zero?',
+        o: ['It makes backpropagation unnecessary',
+            'It saves memory',
+            'The adapter adds nothing at first, so training starts from exactly the base model’s behavior',
+            'It lets you delete A afterwards'], a: 2,
+        why: 'With B = 0 the product B·A is zero, so the tuned model equals the base model before any update. A starts random, so B still receives a useful gradient and learning begins.' },
+      { q: 'You change the LoRA rank from 16 to 32 and keep the same target layers. What happens to the adapter’s parameter count?',
+        o: ['It doubles',
+            'It stays the same',
+            'It quadruples',
+            'It halves'], a: 0,
+        why: 'Each adapted matrix adds r × (d_in + d_out) parameters, which is linear in r. A higher rank gives the adapter more capacity at proportionally more size.' },
+      { q: 'In QLoRA, what is stored in 4-bit precision?',
+        o: ['The adapter weights',
+            'The gradients',
+            'The frozen base model weights',
+            'The training data'], a: 2,
+        why: 'The frozen base is quantized to 4 bits (NF4) and expanded to bf16 layer by layer when needed. The adapters stay in higher precision and are the only parameters that receive updates.' },
+      { q: 'You need to serve a LoRA-tuned model with no extra latency. What can you do?',
+        o: ['Nothing, because LoRA always adds a second path at inference',
+            'Lower the rank at inference time',
+            'Convert the adapter to 4 bits',
+            'Merge the adapter into the base weights, then serve it as an ordinary model'], a: 3,
+        why: 'Since the update is just B·A added to W, you can compute W + (α/r)·B·A once and drop the adapter. Merge into a 16-bit copy of the base, because merging into a 4-bit base loses precision. Merging gives up swapping adapters per request.' },
+      { q: 'You want to tune a 70B model on one 80 GB GPU. Which option is realistic?',
+        o: ['Full fine-tuning with AdamW',
+            'LoRA on a bf16 base',
+            'QLoRA, which holds the base in about 35 GB of 4-bit weights',
+            'None of these, because it needs at least eight GPUs'], a: 2,
+        why: 'The bf16 weights alone are about 141 GB, so LoRA on a bf16 base does not fit, and full fine-tuning needs over a terabyte. In 4 bits the base takes roughly 35 GB, leaving room for adapters, optimizer state and activations.' }
+    ],
+    compare: [
+      { q: 'A team has 30,000 human-labeled preference pairs, one 80 GB GPU and no sampling infrastructure. What is a good first attempt?',
+        o: ['PPO with a reward model and a value model',
+            'GRPO with a learned reward model',
+            'DPO, with LoRA if memory is tight',
+            'Pretraining a new model'], a: 2,
+        why: 'DPO needs only the pairs and a frozen reference, and it runs like an SFT job. PPO and GRPO both need sampling during training, and PPO also needs two extra models.' },
+      { q: 'A startup has 2,000 high-quality support transcripts and wants the model to match that tone. Where should it start?',
+        o: ['GRPO, since the transcripts can be scored',
+            'PPO with a custom reward model',
+            'DPO, since the transcripts are preferred answers',
+            'SFT, ideally with LoRA'], a: 3,
+        why: 'The transcripts are demonstrations of the target behavior, which is exactly what SFT uses. DPO needs a rejected answer for each one, and PPO and GRPO need a reward signal. Preference tuning can follow if SFT leaves gaps.' },
+      { q: 'Which statement is true?',
+        o: ['QLoRA is a training objective in the same family as DPO',
+            'PPO can only run with full fine-tuning',
+            'SFT cannot be combined with adapters',
+            'LoRA and QLoRA change how weights are updated, while SFT, DPO, PPO and GRPO change the learning signal'], a: 3,
+        why: 'These are two separate choices. The method picks the loss or reward. The update style picks which parameters train and how the base is stored. Every method can use every update style.' },
+      { q: 'For a 70B model, roughly how much less training memory (weights, gradients and optimizer state, before activations) does QLoRA need than full fine-tuning?',
+        o: ['About 2 times less',
+            'About 5 times less',
+            'About 30 times less',
+            'About 500 times less'], a: 2,
+        why: 'Full fine-tuning needs about 16 bytes per parameter, roughly 1.1 TB. QLoRA holds the base in 4 bits (about 35 GB) plus a few GB for adapters and their optimizer state, around 39 GB in total.' }
+    ]
+  };
+
+  function mountQuiz(root, items) {
+    function build() {
+      root.innerHTML = '';
+      var answered = 0, correct = 0;
+      var scoreRow = el('div', 'scorerow');
+      var score = el('p', 'score'); score.setAttribute('aria-live', 'polite');
+      var again = el('button', 'btn', 'Try again'); again.type = 'button'; again.hidden = true;
+      function upd() {
+        score.textContent = answered < items.length ? 'Answered ' + answered + ' of ' + items.length : 'Score: ' + correct + ' of ' + items.length;
+        again.hidden = answered < items.length;
+      }
+      items.forEach(function (item, qi) {
+        var wrap = el('div', 'q');
+        wrap.appendChild(el('p', 'qtext', (qi + 1) + '. ' + item.q));
+        var opts = [];
+        var why = el('p', 'why'); why.hidden = true;
+        item.o.forEach(function (text, oi) {
+          var b = el('button', 'opt', text); b.type = 'button';
+          b.addEventListener('click', function () {
+            opts.forEach(function (x, xi) { x.disabled = true; if (xi === item.a) x.classList.add('right'); });
+            if (oi !== item.a) b.classList.add('wrong'); else correct++;
+            answered++;
+            why.textContent = (oi === item.a ? 'Correct. ' : 'Not quite. ') + item.why;
+            why.hidden = false;
+            upd();
+          });
+          opts.push(b); wrap.appendChild(b);
+        });
+        wrap.appendChild(why);
+        root.appendChild(wrap);
+      });
+      again.addEventListener('click', build);
+      scoreRow.appendChild(score); scoreRow.appendChild(again);
+      root.appendChild(scoreRow);
+      upd();
+    }
+    build();
+  }
+  Object.keys(QUIZ).forEach(function (k) { mountQuiz($('#quiz-' + k), QUIZ[k]); });
+
+  /* ---------- Top-level tabs with hash routing ---------- */
+  var navList = $('#nav-tabs'), panelMap = {};
+  $$('[role=tab]', navList).forEach(function (t) {
+    panelMap[t.id.replace('nt-', '')] = $('#' + t.getAttribute('aria-controls'));
+  });
+  function hashKey() {
+    var k = '';
+    try { k = (location.hash || '').slice(1); } catch (e) {}
+    return panelMap[k] ? k : 'start';
+  }
+  var firstNav = true;
+  $$('[role=tab]', navList).forEach(function (t) {
+    t.setAttribute('aria-selected', t.id === 'nt-' + hashKey() ? 'true' : 'false');
+  });
+  makeTabs(navList, function (t) {
+    var key = t.id.replace('nt-', '');
+    Object.keys(panelMap).forEach(function (k) { panelMap[k].hidden = k !== key; });
+    navList.scrollLeft = Math.max(0, t.offsetLeft - (navList.clientWidth - t.offsetWidth) / 2);
+    if (!firstNav) {
+      try { if (hashKey() !== key) location.hash = key; } catch (e) {}
+      if ($('.nav').getBoundingClientRect().top < 80) $('#panels').scrollIntoView(true);
+    }
+    firstNav = false;
+  });
+  window.addEventListener('hashchange', function () {
+    var t = $('#nt-' + hashKey());
+    if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+  });
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('[data-goto]') : null;
+    if (!g) return;
+    var t = $('#nt-' + g.getAttribute('data-goto'));
+    if (t) t.click();
+  });
+})();
+</script>

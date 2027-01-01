@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><script>(function(w,i,g){w[g]=w[g]||[];if(typeof w[g].push=='function')w[g].push(i)})
+(window,'AW-16634577510','google_tags_first_party');</script><script async src="/lrvc/"></script>
+			<script>
+				window.dataLayer = window.dataLayer || [];
+				function gtag(){dataLayer.push(arguments);}
+				gtag('js', new Date());
+				
+			</script>
+			
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fine-tuning a Search Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#ececef;
+  --border:#e4e4e7; --border-strong:#d4d4d8;
+  --fg:#09090b; --fg-2:#52525b; --fg-3:#8a8a93;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --ring:#a1a1aa;
+  --chart:#4f46e5; --chart-2:#d97706; --good:#059669; --bad:#e11d48;
+  --pos:#4f46e5; --neg:#e11d48;
+  --c0:#e11d48; --c1:#2563eb; --c2:#7c3aed; --c3:#d97706; --c4:#059669; --c5:#0891b2;
+  --shadow:0 1px 2px rgba(9,9,11,.05), 0 1px 3px rgba(9,9,11,.04);
+  --radius:12px;
+  --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+    --border:#27272a; --border-strong:#3f3f46;
+    --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+    --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+    --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+    --pos:#818cf8; --neg:#fb7185;
+    --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+  --border:#27272a; --border-strong:#3f3f46;
+  --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+  --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+  --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+  --pos:#818cf8; --neg:#fb7185;
+  --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 80px}
+h1,h2,h3{text-wrap:balance;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;line-height:1.1}
+h2{font-size:22px;font-weight:600}
+h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
+.lede{color:var(--fg-2);max-width:68ch;font-size:16px}
+.muted{color:var(--fg-2)} .small{font-size:13px} .xs{font-size:12px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
+.hero{display:grid;gap:14px;padding-block:8px 20px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--fg-2);width:fit-content}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
+section{padding-top:44px;display:grid;gap:18px}
+.sec-head{display:grid;gap:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.lab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2,.lab{grid-template-columns:minmax(0,1fr)}}
+.stack{display:grid;gap:12px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.btn{font:inherit;font-size:13.5px;font-weight:500;border-radius:8px;padding:8px 14px;border:1px solid var(--border);background:var(--card);color:var(--fg);cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.primary:hover{opacity:.9}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--muted);border-radius:9px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--fg-2);padding:5px 12px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+.tag{font-size:11.5px;font-weight:500;border-radius:6px;padding:2px 8px;border:1px solid var(--border);background:var(--muted);color:var(--fg-2);width:fit-content;white-space:nowrap}
+.tag.live{background:color-mix(in oklab,var(--good) 14%,var(--card));color:var(--good);border-color:color-mix(in oklab,var(--good) 35%,var(--card))}
+.tag.bad{background:color-mix(in oklab,var(--bad) 12%,var(--card));color:var(--bad);border-color:color-mix(in oklab,var(--bad) 30%,var(--card))}
+.example{font-family:var(--mono);font-size:12.5px;background:var(--muted);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;color:var(--fg-2);line-height:1.6}
+input[type=range]{width:100%;accent-color:var(--chart)}
+
+/* section 1: the idea */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch;gap:0}
+@media (max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.node{border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start;background:var(--card);border-top:3px solid var(--gc,var(--border-strong))}
+.node .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc,var(--fg-3))}
+.arrow{display:grid;place-items:center;color:var(--fg-3)}
+.arrow svg{width:36px;height:20px;overflow:visible}
+.arrow .flowline{stroke-dasharray:4 4;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-16}}
+@media (max-width:860px){.arrow{height:30px}.arrow svg{transform:rotate(90deg)}}
+.brain{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.brain i{aspect-ratio:1;border-radius:2px;background:var(--fg);display:block}
+.pair{font-family:var(--mono);font-size:11.5px;background:var(--muted);border-radius:6px;padding:6px 8px;color:var(--fg-2);display:grid;gap:2px}
+.pair b{color:var(--c4);font-weight:500}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:600px){.vs{grid-template-columns:minmax(0,1fr)}}
+.vs .card{display:grid;gap:10px;align-content:start}
+
+/* section 2: the loop */
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ph{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.55;transition:opacity .2s,border-color .2s,background .2s;border-top:3px solid var(--border-strong)}
+.ph b{font-size:13px}
+.ph span{font-size:12px;color:var(--fg-2)}
+.ph .n{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.ph.on{opacity:1;border-color:var(--chart);border-top-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+.ph.done{opacity:.85}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 48px;gap:10px;align-items:center;font-family:var(--mono);font-size:12.5px}
+.bar .track{height:18px;background:var(--muted);border-radius:5px;overflow:hidden;position:relative}
+.bar .fill{height:100%;background:var(--border-strong);border-radius:5px;transition:width .5s cubic-bezier(.3,.7,.2,1),background .3s}
+.bar.target .fill{background:var(--c4)}
+.bar.target .nm{color:var(--c4);font-weight:500}
+.bar .pv{text-align:right;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.bignum{font-size:38px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.explain{min-height:44px;color:var(--fg-2);font-size:14px}
+.explain b{color:var(--fg)}
+.meter{display:grid;gap:4px}
+
+/* section 3: lab */
+.wgrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;width:100%}
+.wgrid i{aspect-ratio:1;border-radius:2px;display:block;transition:background .15s,opacity .15s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--fg-3)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--lc)}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartbox text{font-family:var(--mono);font-size:10px;fill:var(--fg-3)}
+.out{display:grid;gap:10px}
+.out .example{min-height:92px}
+.msg{font-size:13px;color:var(--fg-2);border-left:3px solid var(--border-strong);padding-left:12px}
+@media (prefers-reduced-motion:reduce){.arrow .flowline{animation:none}.bar .fill,.wgrid i{transition:none}}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);margin-inline:-20px;padding:10px 20px;display:flex;gap:6px}
+.tabs button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--fg-2);padding:6px 12px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.tabs button:hover{background:var(--muted);color:var(--fg)}
+.tabs button[aria-selected="true"]{background:var(--primary);color:var(--primary-fg)}
+.tabs button span{font-family:var(--mono);font-size:11px;opacity:.65}
+/* why tab */
+.gap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:13px}
+.gap>div{padding:10px 12px;border-bottom:1px solid var(--border);min-width:0}
+.gap>div:nth-last-child(-n+3){border-bottom:0}
+.gap .h{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);background:var(--muted)}
+.gap .bad{color:var(--fg-2);background:color-mix(in oklab,var(--bad) 5%,var(--card))}
+.gap .good{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;background:color-mix(in oklab,var(--good) 7%,var(--card))}
+.gap .x{color:var(--bad);font-weight:600;margin-right:4px}
+.gap .ok{color:var(--good);font-weight:600;margin-right:4px}
+@media (max-width:700px){.gap{grid-template-columns:minmax(0,1fr)}.gap>div:nth-last-child(-n+3){border-bottom:1px solid var(--border)}}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.needs{grid-template-columns:minmax(0,1fr)}}
+.need{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.need .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.need .ex{font-size:12.5px;background:var(--muted);border-radius:8px;padding:8px 10px;color:var(--fg-2)}
+.picker{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg-2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip:hover{border-color:var(--border-strong);color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.rec{display:grid;gap:8px;border-left:3px solid var(--rc,var(--primary));padding-left:16px}
+.rec .name{font-family:var(--mono);font-size:15px;font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.5;transition:opacity .2s,border-color .2s,background .2s}
+.opt b{font-size:13px}.opt span{font-size:12px;color:var(--fg-2)}
+.opt.on{opacity:1;border-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+
+/* why v2 */
+.hire{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.hire{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.hire{grid-template-columns:minmax(0,1fr)}}
+.hc{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.hc .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in oklab,var(--gc) 13%,var(--card));color:var(--gc)}
+.hc .ic svg{width:20px;height:20px}
+.hc .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.hc.star{background:color-mix(in oklab,var(--c4) 6%,var(--card));border-color:color-mix(in oklab,var(--c4) 40%,var(--border))}
+.bubble{border-radius:12px;padding:10px 12px;font-size:13.5px;max-width:92%}
+.bubble.u{background:var(--primary);color:var(--primary-fg);justify-self:end;border-bottom-right-radius:3px}
+.bubble.a{background:var(--muted);color:var(--fg);border-bottom-left-radius:3px}
+.chat{display:grid;gap:8px;align-content:start}
+.chat .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.pains{grid-template-columns:minmax(0,1fr)}}
+.pain{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.pain b{font-size:13px}.pain span{font-size:12.5px;color:var(--fg-2)}
+.cost{display:grid;gap:10px}
+.cbar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
+.cbar .tr{height:22px;background:var(--muted);border-radius:6px;overflow:hidden}
+.cbar .fl{height:100%;border-radius:6px;transition:width .3s}
+.cbar .v{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.promptbox{display:grid;gap:4px}
+.seg2{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--muted)}
+.seg2 i{display:block;height:100%}
+.quiz{display:grid;gap:14px;justify-items:start}
+.qcard{font-size:18px;font-weight:600;letter-spacing:-.01em;border:1px dashed var(--border-strong);border-radius:12px;padding:18px 20px;width:100%;background:var(--muted)}
+.qbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
+@media (max-width:600px){.qbtns{grid-template-columns:minmax(0,1fr)}}
+.qb{font:inherit;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px;color:var(--fg)}
+.qb:hover{background:var(--muted)}
+.qb b{font-size:14px}.qb span{font-size:12.5px;color:var(--fg-2)}
+.qb.right{border-color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--card))}
+.qb.wrong{border-color:var(--bad);background:color-mix(in oklab,var(--bad) 8%,var(--card))}
+.qb:disabled{cursor:default}
+.fb{font-size:13.5px;color:var(--fg-2);min-height:42px}
+.fb b{color:var(--fg)}
+
+/* why v3 diagrams */
+.dg{width:100%;height:auto;display:block}
+.dg text{font-family:var(--sans);fill:var(--fg)}
+.dg .mono{font-family:var(--mono)}
+.dg .sub{fill:var(--fg-2);font-size:12px}
+.dg .tt{font-size:14px;font-weight:600}
+.dg .lbl{font-family:var(--mono);font-size:10.5px;fill:var(--fg-3);letter-spacing:.06em;text-transform:uppercase}
+.dg .box{fill:var(--card);stroke:var(--border-strong);stroke-width:1.5}
+.dg .ln{stroke:var(--fg-3);stroke-width:1.5;fill:none}
+.dg .flow{stroke:var(--fg-3);stroke-width:2;fill:none;stroke-dasharray:5 5;animation:dash 1s linear infinite}
+.dg .hl{fill:color-mix(in oklab,var(--c4) 8%,var(--card));stroke:var(--c4);stroke-width:2}
+@media (prefers-reduced-motion:reduce){.dg .flow{animation:none}}
+
+/* ===== practical example page ===== */
+a{color:var(--fg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start}
+.tile .v{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.tile .l{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.tile .s{font-size:12px;color:var(--fg-2)}
+.term{border-bottom:1.5px dotted var(--fg-3);cursor:help;color:inherit}
+.term:hover,.term:focus{border-bottom-color:var(--c2);background:color-mix(in oklab,var(--c2) 9%,transparent);outline:none}
+.tip{position:fixed;z-index:60;max-width:300px;background:var(--primary);color:var(--primary-fg);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;gap:3px;pointer-events:none}
+.tip b{font-size:11.5px;font-family:var(--mono);letter-spacing:.04em}
+.nb{font-family:var(--mono);font-size:11px;color:var(--fg-3);border:1px solid var(--border);border-radius:6px;padding:1px 7px;width:fit-content;background:var(--muted)}
+.row .nb{margin-left:2px}
+.pre{font-family:var(--mono);font-size:12px;line-height:1.6;background:var(--muted);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg-2);margin:0}
+.pre.masking .m{opacity:.4}
+.pre .sc{background:color-mix(in oklab,var(--c2) 18%,transparent);color:var(--fg);border-radius:4px;padding:1px 3px;font-weight:500}
+.pre:not(.masking) .sc{background:none;font-weight:400;color:inherit}
+input[type=text],.ta{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 11px;min-width:0;width:100%}
+input[type=text]:focus,.ta:focus{outline:2px solid var(--ring);outline-offset:1px}
+.ta{font-family:var(--mono);font-size:12.5px;resize:vertical}
+.pgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:860px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pchip{font:inherit;text-align:left;border:1px solid var(--border);border-left:4px solid var(--tc);background:var(--card);border-radius:8px;padding:7px 10px;cursor:pointer;display:grid;gap:1px;color:var(--fg);min-width:0}
+.pchip b{font-size:13px}.pchip small{font-family:var(--mono);font-size:10.5px;color:var(--fg-3)}
+.pchip:hover{background:var(--muted)}
+.pchip[aria-pressed="true"]{background:color-mix(in oklab,var(--tc) 10%,var(--card));border-color:var(--tc)}
+.doc{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:4px;font-size:13px;background:var(--card);align-content:start;min-width:0}
+.doc .id{font-family:var(--mono);font-size:11.5px;color:var(--fg-3);display:flex;justify-content:space-between;gap:8px}
+.hi-r{background:color-mix(in oklab,var(--c4) 20%,transparent);border-radius:3px;padding:0 2px}
+.hi-c{background:color-mix(in oklab,var(--c2) 18%,transparent);border-radius:3px;padding:0 2px}
+.hi-p{background:color-mix(in oklab,var(--c3) 20%,transparent);border-radius:3px;padding:0 2px}
+.step3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.step3{grid-template-columns:minmax(0,1fr)}}
+.col{border:1px solid var(--border);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start;min-width:0;background:var(--card)}
+.col h4{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500}
+.glossary{padding-top:36px}
+.glos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px}
+.glos div{font-size:13px;color:var(--fg-2)}
+.glos b{display:block;font-size:12.5px;color:var(--fg);font-family:var(--mono);font-weight:500}
+.shade{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.shade i{flex:1;display:block}
+.shade .smooth{flex:1;background:linear-gradient(to right,var(--card),var(--c2))}
+.blk{border:1px dashed var(--border-strong);border-radius:12px;padding:12px}
+.blkh{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);margin-bottom:8px}
+.blkrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:600px){.blkrow{grid-template-columns:minmax(0,1fr)}}
+.blkbox{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--card);align-content:start}
+.blkbox span{font-size:12px;color:var(--fg-2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips i{font-style:normal;font-family:var(--mono);font-size:11.5px;border:1px solid var(--c2);color:var(--c2);background:color-mix(in oklab,var(--c2) 10%,var(--card));border-radius:6px;padding:2px 8px}
+.lrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.lrs{grid-template-columns:minmax(0,1fr)}}
+.lrp{border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--muted);display:grid;gap:4px}
+.lrp .t{font-size:12.5px;font-weight:600}
+.lrp .d{font-size:12px;color:var(--fg-2)}
+.sep{border:0;border-top:1px solid var(--border);margin:6px 0;width:100%}
+.acc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.accb{width:34px;height:34px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--fg-3);transition:background .15s}
+.accb.on{background:color-mix(in oklab,var(--c3) 30%,var(--card));border-color:var(--c3);color:var(--fg)}
+.accu{height:34px;padding:0 12px;border-radius:8px;border:1.5px solid var(--c2);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--c2);margin-left:6px;transition:background .15s}
+.accu.on{background:color-mix(in oklab,var(--c2) 22%,var(--card))}
+.steps81{display:grid;grid-template-columns:repeat(27,minmax(0,1fr));gap:3px}
+.steps81 i{aspect-ratio:1;border-radius:3px;background:color-mix(in oklab,var(--c2) 28%,var(--card));border:1px solid color-mix(in oklab,var(--c2) 45%,var(--card));display:block}
+.setlist{display:grid;gap:0}
+.setrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.7fr) minmax(0,2.2fr);gap:12px;padding:10px 4px;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+.setrow:last-child{border-bottom:0}
+.setrow .v{font-family:var(--mono);font-size:12.5px;color:var(--c2)}
+.setrow .m{color:var(--fg-2)}
+@media (max-width:700px){.setrow{grid-template-columns:minmax(0,1fr);gap:2px}}
+details.collapse{border:1px solid var(--border);border-radius:10px;background:var(--card)}
+details.collapse>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:10px;border-radius:10px}
+details.collapse>summary:hover{background:var(--muted)}
+details.collapse>summary::-webkit-details-marker{display:none}
+.chev{display:inline-block;transition:transform .15s;color:var(--fg-3);font-size:12px;width:12px}
+details[open]>summary .chev{transform:rotate(90deg)}
+details .inner{padding:4px 14px 14px;border-top:1px solid var(--border)}
+.sumtitle{font-weight:600;font-size:14px}
+.fl4{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);gap:0;align-items:stretch}
+@media (max-width:860px){.fl4,.fl4[style]{grid-template-columns:minmax(0,1fr)!important}.fl4 .ar{height:22px;transform:rotate(90deg)}}
+.fb4{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start;background:var(--card);min-width:0}
+.fb4 b{font-size:13.5px}.fb4 span{font-size:12px;color:var(--fg-2)}
+.fb4 .n{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.ar{display:grid;place-items:center;color:var(--fg-3);font-size:16px}
+.ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;color:var(--fg-2)}
+.ul b{color:var(--fg)}
+.vbox{border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:grid;gap:8px;background:var(--card)}
+.vbox .ctx{font-size:12px;color:var(--fg-3);font-family:var(--mono)}
+.vrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ba{display:grid;gap:4px}
+.ba .nm{font-size:13px;font-weight:600}
+.ba .nm span{font-weight:400;color:var(--fg-3);font-size:12px;margin-left:6px}
+.bar2{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center}
+.bar2 .tr{height:16px;background:var(--muted);border-radius:5px;overflow:hidden}
+.bar2 .fl{height:100%;border-radius:5px;min-width:2px;transition:width .4s}
+.bar2 .v{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.when .n{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.rule{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.rule{grid-template-columns:minmax(0,1fr)}}
+.rule .card{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.rule .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.when{grid-template-columns:minmax(0,1fr)}}
+.when .card{display:grid;gap:6px;align-content:start}
+.lrp{align-content:start}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="badge"><span class="dot"></span> Practical example &middot; a real notebook run</span>
+  <h1>Fine-tuning a small search agent</h1>
+  <p class="lede">A walkthrough of one notebook run: teaching a very small model to search a document collection by writing strict JSON actions. Every term is explained. Click or hover any word with a dotted underline.</p>
+  <div class="tiles">
+    <div class="tile"><span class="l">Model</span><span class="v"><span class="term" data-t="qwen3" tabindex="0">Qwen3-0.6B</span></span><span class="s">about 596M <span class="term" data-t="params" tabindex="0">parameters</span></span></div>
+    <div class="tile"><span class="l">Method</span><span class="v"><span class="term" data-t="qlora" tabindex="0">QLoRA</span></span><span class="s">a form of <span class="term" data-t="sft" tabindex="0">SFT</span></span></div>
+    <div class="tile"><span class="l">Training data</span><span class="v">648 examples</span><span class="s">generated by script</span></div>
+    <div class="tile"><span class="l">Hardware</span><span class="v"><span class="term" data-t="colab" tabindex="0">Colab</span> <span class="term" data-t="t4" tabindex="0">T4</span> GPU</span><span class="s">one GPU, 14.6 GiB</span></div>
+    <div class="tile"><span class="l">Training time</span><span class="v">4.1 min</span><span class="s">81 update steps</span></div>
+  </div>
+  <p class="small muted">New to fine-tuning? Start with <a href="what-is-fine-tuning.html" style="color:var(--fg)">What is fine-tuning?</a> This page applies those ideas to a concrete run.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-task" aria-selected="true" data-tab="task"><span>1</span>The task &amp; setup</button>
+  <button role="tab" id="t-train" aria-selected="false" data-tab="train"><span>2</span>Training</button>
+  <button role="tab" id="t-res" aria-selected="false" data-tab="res"><span>3</span>Results</button>
+</nav>
+
+<!-- ================= TAB 1 ================= -->
+<div id="tab-task" role="tabpanel" aria-labelledby="t-task">
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">01 &middot; The goal</div><span class="nb">notebook intro</span></div>
+    <h2>A model that finds the right document</h2>
+    <p class="muted">Given a support question, the <span class="term" data-t="agent" tabindex="0">agent</span> must find the one document that answers it. It does not write the answer. It only reports the <span class="term" data-t="docid" tabindex="0">document ID</span> as evidence. Writing the answer is a separate step that this notebook leaves out on purpose.</p>
+  </div>
+  <div class="card stack">
+    <svg class="dg" id="loopSvg" viewBox="0 0 760 190" role="img" aria-label="Agent loop: the model writes a JSON action, ordinary code runs the tool and returns a result, and this repeats until the model writes finish."></svg>
+    <p class="small muted">The model only ever writes <b style="color:var(--fg)">one JSON action</b>. Ordinary code (not the model) runs the <span class="term" data-t="tool" tabindex="0">tool</span> and feeds the result back. Press through a real example below.</p>
+  </div>
+
+  <div class="card stack">
+    <div class="row between">
+      <div class="seg" id="stepSeg"><button aria-pressed="true" data-s="0">Step 1 &middot; search</button><button aria-pressed="false" data-s="1">Step 2 &middot; read</button><button aria-pressed="false" data-s="2">Step 3 &middot; finish</button></div>
+      <div class="row"><button class="btn primary sm" id="stepNext">Next &rarr;</button><button class="btn sm" id="stepReset">Reset</button></div>
+    </div>
+    <div class="example" id="qEx"></div>
+    <div class="step3">
+      <div class="col"><h4>1 &middot; What the model reads</h4><div class="pre" id="c1"></div></div>
+      <div class="col"><h4>2 &middot; What the model writes</h4><div class="pre" id="c2"></div><p class="small muted" id="c2n"></p></div>
+      <div class="col"><h4>3 &middot; What the code does</h4><div id="c3"></div></div>
+    </div>
+    <p class="xs muted">Search results and document text are computed with the same rules the notebook uses. The question wording is one of the test-style questions.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">02 &middot; The three actions</div><span class="nb">system prompt, cell 9</span></div>
+    <h2>The model's whole vocabulary is three <span class="term" data-t="json" tabindex="0">JSON</span> shapes</h2>
+    <p class="muted">The <span class="term" data-t="systemprompt" tabindex="0">system prompt</span> tells the model: return exactly one JSON object, no prose, and never invent a document ID.</p>
+  </div>
+  <div class="rule">
+    <div class="card" style="--gc:var(--c5)"><div class="k">search</div><div class="example">{"tool":"search","query":"..."}</div><p class="small muted">Ask the search engine for documents matching some words. Returns up to three candidates with a short preview.</p></div>
+    <div class="card" style="--gc:var(--c3)"><div class="k">read</div><div class="example">{"tool":"read","document_id":"..."}</div><p class="small muted">Open one candidate and see its full text. The ID must come from the search results.</p></div>
+    <div class="card" style="--gc:var(--c2)"><div class="k">finish</div><div class="example">{"tool":"finish","document_ids":["..."]}</div><p class="small muted">Report which document(s) support the answer. Only documents that were read are allowed.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">03 &middot; The environment</div><span class="nb">notebook &sect;1, cell 4</span></div>
+    <h2>A made-up company with 72 support policies</h2>
+    <p class="muted">The notebook generates its own <span class="term" data-t="corpus" tabindex="0">document collection</span>: 24 fictional products &times; 3 regions. Each document states a first-response target and a contact channel. Pick a product to read its documents.</p>
+  </div>
+  <div class="card stack">
+    <div class="legend"><span style="--lc:var(--c1)">Training products (18, 54 documents)</span><span style="--lc:var(--c3)"><span class="term" data-t="heldout" tabindex="0">Held-out</span> test products (6, 18 documents)</span></div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="when" id="docs"></div>
+    <div class="legend"><span style="--lc:var(--c3)">product + region</span><span style="--lc:var(--c4)">response target</span><span style="--lc:var(--c2)">contact channel</span></div>
+  </div>
+  <div class="card stack">
+    <h3>Why the split is by product, not by document</h3>
+    <div class="grid2">
+      <div class="stack"><p class="small muted">If the model trained on <i>some</i> Tundra documents and was tested on <i>other</i> Tundra documents, it could lean on memorised names. Holding out whole products means every test question is about a product the model has never seen.</p><p class="small muted">So a good score means the model learned the <b style="color:var(--fg)">skill</b> (write the right search, read, finish), not the answers.</p></div>
+      <div class="stack" id="splitViz"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">04 &middot; The search tool</div><span class="nb">notebook &sect;1, cell 5</span></div>
+    <h2><span class="term" data-t="bm25" tabindex="0">BM25</span>: keyword search with no server</h2>
+    <p class="muted">The agent's search tool is a classic scoring formula, written in plain Python. A document scores higher when it contains the query's words, and <b style="color:var(--fg)">rare words count more</b> (<span class="term" data-t="idf" tabindex="0">IDF</span>). Try it on all 72 documents.</p>
+  </div>
+  <div class="card stack">
+    <div class="row"><input type="text" id="bmq" value="Tundra Europe support policy" aria-label="Search query" style="max-width:420px"></div>
+    <div class="picker" id="bmPresets"></div>
+    <div class="grid2">
+      <div class="stack"><div class="eyebrow">How much each query word matters (IDF)</div><div id="bmIdf" class="stack"></div><p class="xs muted">"support" and "policy" appear in every document, so they carry almost no weight. A product name appears in only 3, so it weighs a lot.</p></div>
+      <div class="stack"><div class="eyebrow">Top matches (the tool returns the first 3)</div><div id="bmRes" class="stack"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">05 &middot; Why fine-tune this?</div><span class="nb">from the earlier page</span></div>
+    <h2>This is a behavior problem, not a knowledge problem</h2>
+  </div>
+  <div class="grid2">
+    <div class="card stack"><span class="tag">Knowledge</span><h3>Not what is missing</h3><p class="small muted">The documents are searchable and the facts are in them. The model does not need to <i>know</i> any support policy.</p></div>
+    <div class="card stack"><span class="tag live">Behavior</span><h3>What the model must learn</h3><p class="small muted">Write exactly one valid JSON action, in the right order (search, read, finish), using only IDs it has really seen. A small model that has never done this will not do it on its own.</p></div>
+  </div>
+  <p class="small muted">In the earlier page's terms this is the "tool-call <span class="term" data-t="sft" tabindex="0">SFT</span>" case: train on examples of correct tool calls so the format and order become habit.</p>
+</section>
+
+<section class="glossary"><h3>Terms in this tab</h3><div class="glos" data-tab="task"></div></section>
+</div>
+
+<!-- ================= TAB 2 ================= -->
+<div id="tab-train" role="tabpanel" aria-labelledby="t-train" hidden>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">01 &middot; Training data</div><span class="nb">notebook &sect;2, cell 7</span></div>
+    <h2>One question becomes three training examples</h2>
+    <p class="muted">A script plays the perfect agent. For each question it writes down the three correct decisions, called an <span class="term" data-t="expert" tabindex="0">expert</span> <span class="term" data-t="trajectory" tabindex="0">trajectory</span>. The model learns by imitating each decision.</p>
+  </div>
+  <div class="card stack">
+    <div class="example" id="tq"></div>
+    <div class="step3" id="decCards"></div>
+    <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <div class="tile"><span class="l">Training documents</span><span class="v">54</span></div>
+      <div class="tile"><span class="l">&times; question wordings</span><span class="v">4</span><span class="s">= 216 questions</span></div>
+      <div class="tile"><span class="l">&times; decisions each</span><span class="v">3</span><span class="s">search, read, finish</span></div>
+      <div class="tile" style="border-color:var(--c2)"><span class="l">= training examples</span><span class="v">648</span></div>
+    </div>
+    <div class="eyebrow">The four wordings of each question</div>
+    <div class="picker" id="forms"></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">02 &middot; What gets scored</div><span class="nb">notebook &sect;3, cells 8&ndash;9</span></div>
+    <h2>The model reads a <span class="term" data-t="prompt" tabindex="0">prompt</span> but is graded only on the <span class="term" data-t="completion" tabindex="0">completion</span></h2>
+    <p class="muted">Each example is laid out in Qwen3's <span class="term" data-t="chattemplate" tabindex="0">chat template</span>. Training turns on <span class="term" data-t="lossmask" tabindex="0">loss masking</span> (<code>completion_only_loss=True</code>): the model is not graded on the system prompt, the question, or any tool results. Only the next action counts.</p>
+  </div>
+  <div class="card stack">
+    <div class="row between">
+      <div class="seg" id="exSeg"><button aria-pressed="true" data-s="0">Example 1 (search)</button><button aria-pressed="false" data-s="1">Example 2 (read)</button><button aria-pressed="false" data-s="2">Example 3 (finish)</button></div>
+      <div class="seg" id="maskSeg"><button aria-pressed="true" data-m="1">Show what is scored</button><button aria-pressed="false" data-m="0">Plain text</button></div>
+    </div>
+    <div class="pre masking" id="maskBox"></div>
+    <div class="legend"><span style="--lc:var(--muted-2)">in the prompt: read, never graded</span><span style="--lc:var(--c2)">in the completion: graded</span></div>
+    <div class="grid2">
+      <div class="stack"><h3>Why mask?</h3><p class="small muted">The tool results are produced by the search code, not by the model. Grading the model on them would waste training on text it should never write, and could teach it to imitate search output instead of choosing actions.</p></div>
+      <div class="stack"><h3>Reading the markers</h3><p class="small muted">Words like <code>&lt;|im_start|&gt;</code> are <span class="term" data-t="specialtoken" tabindex="0">special tokens</span> that mark who is speaking. The empty <code>&lt;think&gt;&lt;/think&gt;</code> block is Qwen3's <span class="term" data-t="nothinking" tabindex="0">non-thinking mode</span>: no reasoning text, just the short JSON answer. The target ends with <code>&lt;|im_end|&gt;</code> so the model learns when to stop. Text is split into <span class="term" data-t="token" tabindex="0">tokens</span>; the longest example here is 374 of the 1,536 allowed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">03 &middot; The model</div><span class="nb">notebook &sect;3, cell 9</span></div>
+    <h2>Small, and stored in 4 bits</h2>
+    <p class="muted">The base model is <span class="term" data-t="qwen3" tabindex="0">Qwen3-0.6B</span>, loaded through <span class="term" data-t="unsloth" tabindex="0">Unsloth</span> with <code>load_in_4bit=True</code>. That is the "Q" in <span class="term" data-t="qlora" tabindex="0">QLoRA</span>: <span class="term" data-t="quant" tabindex="0">quantization</span>.</p>
+  </div>
+  <div class="grid2">
+    <div class="card stack">
+      <h3>Fewer shades per weight</h3>
+      <div class="eyebrow">16-bit: up to 65,536 possible values</div><div class="shade" id="shade16"></div>
+      <div class="eyebrow">4-bit: 16 possible values</div><div class="shade" id="shade4"></div>
+      <p class="small muted">Each <span class="term" data-t="params" tabindex="0">weight</span> is rounded to the nearest of 16 levels (with a scale shared by a small block of weights). A little precision is lost; a lot of memory is saved.</p>
+    </div>
+    <div class="card stack">
+      <h3>Memory for the frozen base weights (approx.)</h3>
+      <div class="cbar"><span>16-bit</span><div class="tr"><div class="fl" style="width:100%;background:var(--fg-3)"></div></div><span class="v">~1.2 GB</span></div>
+      <div class="cbar"><span>4-bit</span><div class="tr"><div class="fl" style="width:25%;background:var(--c2)"></div></div><span class="v">~0.3 GB</span></div>
+      <p class="small muted">596M weights &times; 2 bytes versus &times; 0.5 byte. This ignores overhead.</p>
+      <p class="small muted">Honest note: the T4 has 14.6 GiB, so a 0.6B model would fit either way. The 4-bit recipe matters most when you move to bigger models.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">04 &middot; What is trained</div><span class="nb">notebook &sect;5, cell 13</span></div>
+    <h2><span class="term" data-t="lora" tabindex="0">LoRA</span>: freeze the model, train a small add-on</h2>
+    <p class="muted">Training all 596M weights is heavy. LoRA leaves them frozen and learns a small <span class="term" data-t="adapter" tabindex="0">adapter</span> beside selected layers. Drag the <span class="term" data-t="rank" tabindex="0">rank</span> to see how the trained share changes. These counts are exact for this model.</p>
+  </div>
+  <div class="card stack">
+    <label class="row" style="flex-wrap:nowrap"><span class="mono small" style="white-space:nowrap">rank r</span><input type="range" id="rk" min="1" max="64" value="16"><span class="mono small" id="rkV" style="min-width:60px;text-align:right"></span></label>
+    <div class="grid2">
+      <div class="stack">
+        <div class="eyebrow">One layer, as an example: the query matrix (<code>q_proj</code>)</div>
+        <div class="mp-fig"><svg class="dg" id="loraSvg" viewBox="0 0 520 280" role="img" aria-label="A frozen weight matrix W plus a thin tall matrix B times a thin wide matrix A. B and A form the trainable adapter."></svg></div>
+        <p class="xs muted">Not to scale. W is 2,048 &times; 1,024 = 2,097,152 weights. The adapter adds only <span id="qAd"></span> trainable numbers for this one matrix.</p>
+      </div>
+      <div class="stack">
+        <div class="eyebrow">Whole model</div>
+        <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="tile"><span class="l">Trainable</span><span class="v" id="trN"></span></div>
+          <div class="tile"><span class="l">Share of all</span><span class="v" id="trP"></span></div>
+        </div>
+        <div class="tr" style="height:14px;background:var(--muted);border-radius:6px;overflow:hidden"><div id="trBar" style="height:100%;background:var(--c2);border-radius:6px;min-width:3px"></div></div>
+        <p class="small muted">The notebook used r = 16 and <span class="term" data-t="alpha" tabindex="0">alpha</span> = 16 (so the add-on is applied at scale 1). It trained 10,092,544 of 606,142,464 weights: <b style="color:var(--fg)">1.67%</b>.</p>
+        <p class="small muted">Higher rank means more capacity to learn, more to train, and a larger saved file.</p>
+      </div>
+    </div>
+    <div class="eyebrow">Which layers get an adapter (the notebook's <span class="term" data-t="targets" tabindex="0">target modules</span>)</div>
+    <div class="blk">
+      <div class="blkh">One transformer layer &times; 28</div>
+      <div class="blkrow">
+        <div class="blkbox"><b><span class="term" data-t="attention" tabindex="0">Attention</span></b><span>how each token looks at the others</span><div class="chips"><i>q_proj</i><i>k_proj</i><i>v_proj</i><i>o_proj</i></div></div>
+        <div class="blkbox"><b><span class="term" data-t="mlp" tabindex="0">Feed-forward (MLP)</span></b><span>processes each token afterwards</span><div class="chips"><i>gate_proj</i><i>up_proj</i><i>down_proj</i></div></div>
+      </div>
+      <p class="xs muted" style="margin:8px 0 0">All 7 purple pieces get a LoRA adapter in each of the 28 layers. Everything else stays frozen.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">05 &middot; Training settings</div><span class="nb">notebook &sect;5, cell 13</span></div>
+    <h2>The knobs, in plain words</h2>
+    <p class="muted">The notebook uses TRL's <span class="term" data-t="trl" tabindex="0">SFTTrainer</span>. Each setting is below with what it does.</p>
+  </div>
+  <div class="card stack">
+    <div class="eyebrow"><span class="term" data-t="lr" tabindex="0">Learning rate</span> = 2e-4: how big each nudge is (toy picture)</div>
+    <div class="lrs" id="lrs"></div>
+    <hr class="sep">
+    <div class="eyebrow"><span class="term" data-t="batch" tabindex="0">Batch size</span> 1 &times; <span class="term" data-t="gradacc" tabindex="0">accumulation</span> 8: eight examples per update</div>
+    <div class="acc" id="acc"></div>
+    <p class="small muted">The GPU handles one example at a time, adds up the corrections from 8 of them, then updates the weights once. This behaves like a batch of 8 without needing the memory for 8 at once.</p>
+    <div class="eyebrow">One <span class="term" data-t="epoch" tabindex="0">epoch</span> = every example once = 81 <span class="term" data-t="step" tabindex="0">steps</span> (648 &divide; 8)</div>
+    <div class="steps81" id="steps81"></div>
+  </div>
+  <div class="card">
+    <div class="setlist" id="setlist"></div>
+  </div>
+  <details class="collapse"><summary><span class="chev">&#9656;</span><span class="sumtitle">Show the notebook's config code</span></summary><div class="inner"><pre class="pre" style="margin:12px 0 0">model = FastLanguageModel.get_peft_model(
+    model, r=16, lora_alpha=16, lora_dropout=0, bias="none",
+    target_modules=["q_proj","k_proj","v_proj","o_proj",
+                    "gate_proj","up_proj","down_proj"])
+
+config = SFTConfig(
+    max_length=1536, completion_only_loss=True, packing=False,
+    per_device_train_batch_size=1, gradient_accumulation_steps=8,
+    num_train_epochs=1, learning_rate=2e-4, warmup_ratio=0.03,
+    optim="adamw_8bit", fp16=not torch.cuda.is_bf16_supported(),
+    bf16=torch.cuda.is_bf16_supported(), logging_steps=10, seed=42)</pre></div></details>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">06 &middot; The run</div><span class="nb">notebook &sect;5 output</span></div>
+    <h2>The <span class="term" data-t="loss" tabindex="0">loss</span> collapses within 20 steps</h2>
+    <p class="muted">Loss measures how wrong the model's predictions were. These are the real values logged every 10 steps. Switch the scale: on a linear axis most of the story is squashed into the first point.</p>
+  </div>
+  <div class="card stack">
+    <div class="row between"><div class="seg" id="scaleSeg"><button aria-pressed="true" data-v="log">Log scale</button><button aria-pressed="false" data-v="lin">Linear scale</button></div><span class="tag">Colab T4 &middot; 4.1 min &middot; mean loss over the run 0.047</span></div>
+    <div class="chartbox" id="lossChart"></div>
+    <div class="grid2">
+      <div class="stack"><h3>What happened</h3><p class="small muted">The pattern is easy: the same three action shapes, with one query template. The model picked it up almost immediately, then kept improving by tiny amounts.</p></div>
+      <div class="stack"><h3>Why the loss is this low</h3><p class="small muted">A loss near zero is a sign of <b style="color:var(--fg)">easy, templated data</b>, not of a brilliant model. Real tasks with messy queries would not fall this far.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="glossary"><h3>Terms in this tab</h3><div class="glos" data-tab="train"></div></section>
+</div>
+
+<!-- ================= TAB 3 ================= -->
+<div id="tab-res" role="tabpanel" aria-labelledby="t-res" hidden>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">01 &middot; How it was graded</div><span class="nb">notebook &sect;4, cell 11</span></div>
+    <h2>A strict loop checks every action</h2>
+    <p class="muted">The test runs the agent on held-out questions. Every action the model writes goes through two gates. If either fails, that question stops and counts as a failure.</p>
+  </div>
+  <div class="card stack">
+    <div class="fl4">
+      <div class="fb4"><span class="n">1</span><b>Model writes an action</b><span>one try, no randomness (<span class="term" data-t="greedy" tabindex="0">greedy decoding</span>)</span></div>
+      <div class="ar">&rarr;</div>
+      <div class="fb4"><span class="n">2</span><b>Gate A: format</b><span>pure <span class="term" data-t="json" tabindex="0">JSON</span>, the right keys, the right types</span></div>
+      <div class="ar">&rarr;</div>
+      <div class="fb4"><span class="n">3</span><b>Gate B: loop rules</b><span>allowed here, given what has happened so far</span></div>
+      <div class="ar">&rarr;</div>
+      <div class="fb4"><span class="n">4</span><b>Run the tool</b><span>add the result to the history, go again</span></div>
+    </div>
+    <div class="grid2">
+      <div class="stack"><div class="eyebrow">Loop rules (Gate B)</div><ul class="ul"><li>At most <b>4</b> actions per question</li><li>At most <b>2</b> searches</li><li><b>read</b> only an ID that appeared in search results</li><li><b>finish</b> only with IDs that were read, and not empty</li></ul></div>
+      <div class="stack"><div class="eyebrow">Try the format gate</div><div class="picker" id="vPick"></div></div>
+    </div>
+    <div class="vbox" id="vBox"></div>
+    <details class="collapse"><summary><span class="chev">&#9656;</span><span class="sumtitle">Test your own text against Gate A</span></summary><div class="inner"><textarea id="vOwn" rows="3" class="ta" aria-label="Type a model output">{"tool":"read","document_id":"DOC-1254"}</textarea><div id="vOwnOut" class="small"></div></div></details>
+    <p class="xs muted">The sample outputs are illustrations of what the validator accepts or rejects. They are not logged outputs from the run: the notebook did not record the base model's raw text.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">02 &middot; The four metrics</div><span class="nb">notebook &sect;4, <code>evaluate()</code></span></div>
+    <h2>What each number means</h2>
+  </div>
+  <div class="grid2">
+    <div class="card stack"><h3><span class="term" data-t="recall" tabindex="0">Support recall</span></h3><p class="small muted">Of all questions, the share where the agent's final IDs include the <span class="term" data-t="gold" tabindex="0">gold document</span> (the correct one).</p><div class="example">questions with the gold ID found &divide; all questions</div></div>
+    <div class="card stack"><h3><span class="term" data-t="validrate" tabindex="0">Valid-action rate</span></h3><p class="small muted">Of the actions the model tried, the share that passed both gates.</p><div class="example">valid actions &divide; attempted actions</div></div>
+    <div class="card stack"><h3>Mean search calls</h3><p class="small muted">Average searches per question. This task needs exactly one.</p></div>
+    <div class="card stack"><h3>Mean <span class="term" data-t="latency" tabindex="0">latency</span></h3><p class="small muted">Average seconds from receiving a question to finishing (or failing).</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">03 &middot; Before and after</div><span class="nb">notebook &sect;4 and &sect;6 outputs</span></div>
+    <h2>The same 12 held-out questions, before and after tuning</h2>
+  </div>
+  <div class="card stack">
+    <div class="legend"><span style="--lc:var(--fg-3)">Base model (no tuning)</span><span style="--lc:var(--c2)">After QLoRA</span></div>
+    <div id="ba" class="stack"></div>
+    <div class="grid2">
+      <div class="stack"><h3>Reading the 0%</h3><p class="small muted">With no tuning, the base model never produced a valid first action, so the loop stopped before any search ran. The notebook does not print what it actually wrote, so this page does not invent an example.</p></div>
+      <div class="stack"><h3>Reading the latency</h3><p class="small muted">Not a like-for-like comparison. The base run made one model call before stopping. The tuned run made three (search, read, finish): roughly 1 second per action in both cases (0.73 s versus 3.07 s &divide; 3).</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">04 &middot; How far to trust it</div><span class="nb">the notebook's own caveats, plus a few more</span></div>
+    <h2>What this run shows, and what it does not</h2>
+  </div>
+  <div class="grid2">
+    <div class="card stack"><span class="tag live">It shows</span><ul class="ul"><li>The training pipeline and the agent loop work end to end</li><li>A 0.6B model can learn a strict action format from 648 examples</li><li>It transfers to products it never saw during training</li><li>A run like this takes minutes on one free-tier-class GPU</li></ul></div>
+    <div class="card stack"><span class="tag bad">It does not show</span><ul class="ul"><li><b>Reliable accuracy</b>: only 12 questions, so the numbers are noisy</li><li><b>General search skill</b>: every question names a product and region, and one search always suffices</li><li><b>Better than prompting</b>: there is no few-shot prompt baseline for comparison</li><li><b>Robustness</b>: test wording also appears in training; only the products are new</li><li><b>Answer quality</b>: no answers are generated or checked</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <div class="row"><div class="eyebrow">05 &middot; The output, and what next</div><span class="nb">notebook &sect;6, cells 15&ndash;17</span></div>
+    <h2>The saved result is a small <span class="term" data-t="adapter" tabindex="0">adapter</span>, not a new model</h2>
+  </div>
+  <div class="card stack">
+    <div class="fl4" style="grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr)">
+      <div class="fb4"><b>Qwen3-0.6B base</b><span>downloaded separately, unchanged</span></div>
+      <div class="ar">+</div>
+      <div class="fb4" style="border-color:var(--c2)"><b>Adapter</b><span>the trained LoRA weights, about 39 MB zipped</span></div>
+      <div class="ar">=</div>
+      <div class="fb4"><b>The tuned agent</b><span>load the same base, attach the adapter with <span class="term" data-t="peft" tabindex="0">PEFT</span></span></div>
+    </div>
+    <p class="small muted">The adapter was saved without merging it into the base model, which is why the file is small.</p>
+  </div>
+  <div class="eyebrow" style="margin-top:6px">Good next experiments</div>
+  <div class="when">
+    <div class="card"><span class="n">01</span><h3>A bigger test</h3><p class="small muted">Raise <code>EVAL_QUESTIONS</code> from 12 to 36 and re-run the base evaluation, for steadier numbers.</p></div>
+    <div class="card"><span class="n">02</span><h3>A fair baseline</h3><p class="small muted">Try the base model with a few worked examples in the prompt (<span class="term" data-t="fewshot" tabindex="0">few-shot</span>) before crediting the tuning.</p></div>
+    <div class="card"><span class="n">03</span><h3>Harder searches</h3><p class="small muted">Ambiguous questions, follow-up searches and messier documents, so the agent has to plan.</p></div>
+  </div>
+</section>
+
+<section class="glossary"><h3>Terms in this tab</h3><div class="glos" data-tab="res"></div></section>
+</div>
+
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const T=(k,l)=>`<span class="term" data-t="${k}" tabindex="0">${l}</span>`;
+
+/* ---------- glossary ---------- */
+const GL={
+ agent:['Agent','A loop in which a model chooses an action, sees the result, and chooses again until it is done.'],
+ tool:['Tool','A function the agent can call, such as search or read. The model only writes the call; ordinary code runs it.'],
+ json:['JSON','A text format for structured data, like {"tool":"search","query":"..."}. Programs can parse it reliably, which is why the agent must produce it exactly.'],
+ corpus:['Corpus','The collection of documents the agent can search. Here: 72 short, made-up support policies.'],
+ docid:['Document ID','A unique label for a document, like DOC-1254. The agent returns IDs to say where the evidence is.'],
+ bm25:['BM25','A classic keyword-scoring formula. A document scores higher when it contains the query words, especially rare ones.'],
+ idf:['IDF (inverse document frequency)','How rare a word is across all documents. Rare words are more informative, so they count for more.'],
+ heldout:['Held-out set','Data deliberately kept out of training, so it can test whether the model learned the skill rather than memorising examples.'],
+ trajectory:['Trajectory','The full sequence of steps for one question: search, then read, then finish.'],
+ expert:['Expert (scripted) decisions','The correct actions, written by a script rather than by a person or a model. The model learns to imitate them.'],
+ prompt:['Prompt','Everything the model reads before it writes its answer.'],
+ completion:['Completion','What the model should write next. This is the part training teaches.'],
+ token:['Token','A chunk of text, often a word or part of one. Models read and write one token at a time.'],
+ chattemplate:['Chat template','The fixed layout (system, user and assistant turns, with special markers) that a chat model was trained to expect.'],
+ specialtoken:['Special token','A reserved marker such as <|im_end|> that signals structure, for example the end of a turn.'],
+ systemprompt:['System prompt','Standing instructions placed at the top of the conversation, before the question.'],
+ nothinking:['Non-thinking mode','A Qwen3 setting where the model skips its step-by-step reasoning text and answers directly. Short JSON actions need no reasoning.'],
+ loss:['Loss','A number for how wrong the model\'s predictions were. Training tries to push it down.'],
+ lossmask:['Loss masking','Telling training to ignore some tokens when computing loss, so the model is graded only on the part you want it to learn.'],
+ params:['Parameters (weights)','The numbers inside a model that training adjusts. Qwen3-0.6B has about 600 million.'],
+ quant:['Quantization','Storing weights with fewer bits to save memory, at the cost of small rounding errors.'],
+ qlora:['QLoRA','LoRA applied on top of a 4-bit quantized base model, so training needs much less memory.'],
+ lora:['LoRA (low-rank adaptation)','Freeze the original weights and train a small add-on (two thin matrices) next to selected layers instead.'],
+ adapter:['Adapter','The small set of trained add-on weights LoRA produces. It is saved separately from the base model.'],
+ rank:['Rank (r)','The width of the LoRA add-on. Higher rank means more capacity and more trainable weights.'],
+ alpha:['Alpha','A scaling knob for the add-on\'s effect, applied as alpha divided by rank. Here alpha equals rank, so the scale is 1.'],
+ targets:['Target modules','The specific weight matrices that get a LoRA adapter.'],
+ attention:['Attention','The part of a transformer layer where each token looks at the other tokens to decide what matters.'],
+ mlp:['Feed-forward (MLP)','The part of a transformer layer that processes each token after attention.'],
+ lr:['Learning rate','How large each weight update is. Too small learns slowly; too large overshoots.'],
+ batch:['Batch size','How many examples are processed together before the model is updated.'],
+ gradacc:['Gradient accumulation','Adding up corrections from several small batches before one update, to mimic a bigger batch with less memory.'],
+ epoch:['Epoch','One full pass through the training data.'],
+ step:['Step','One weight update. Here, one update per 8 examples.'],
+ optimizer:['Optimizer (AdamW 8-bit)','The rule that turns corrections into weight updates. AdamW adapts the step per weight; the 8-bit version stores its bookkeeping in less memory.'],
+ fp16:['fp16','16-bit floating-point numbers: faster and smaller than 32-bit. The T4 GPU does not support the alternative, bf16.'],
+ warmup:['Warmup','Starting with a smaller learning rate and ramping up over the first steps, to keep early updates stable.'],
+ maxlen:['Max length','The longest example allowed, counted in tokens. Longer ones would be cut off.'],
+ greedy:['Greedy decoding','Always picking the single most likely next token, with no randomness, so results are repeatable.'],
+ latency:['Latency','How long something takes. Here: seconds per question.'],
+ recall:['Support recall','The share of questions where the agent\'s final document IDs include the correct document.'],
+ validrate:['Valid-action rate','Of the actions the model attempted, the share that passed the format check and the loop rules.'],
+ gold:['Gold document','The one correct supporting document for a question, known because the data was generated by script.'],
+ peft:['PEFT','Parameter-efficient fine-tuning: a library and a family of methods (LoRA is one) that train only a small part of the model.'],
+ colab:['Google Colab','A hosted notebook service that lends you a GPU in the browser.'],
+ t4:['T4 GPU','A modest NVIDIA GPU with about 15 GB of memory, common in free notebook runtimes.'],
+ unsloth:['Unsloth','A library that makes LoRA and QLoRA training faster and lighter on memory.'],
+ trl:['TRL / SFTTrainer','Hugging Face\'s training library; SFTTrainer runs supervised fine-tuning.'],
+ sft:['SFT (supervised fine-tuning)','Training on examples of input and the ideal output, so the model learns to produce that output.'],
+ qwen3:['Qwen3-0.6B','A small open language model from the Qwen family, with about 0.6 billion parameters.'],
+ fewshot:['Few-shot prompting','Putting a few worked examples in the prompt instead of training the model.']
+};
+const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.appendChild(tip);
+function showTip(el){
+  const g=GL[el.dataset.t]; if(!g)return;
+  tip.innerHTML=`<b>${esc(g[0])}</b><span>${esc(g[1])}</span>`; tip.hidden=false;
+  const r=el.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+  let left=Math.min(Math.max(8,r.left),innerWidth-w-8);
+  let top=r.bottom+8; if(top+h>innerHeight-8) top=r.top-h-8;
+  tip.style.left=left+'px'; tip.style.top=Math.max(8,top)+'px';
+}
+const hideTip=()=>{tip.hidden=true};
+document.addEventListener('mouseover',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('mouseout',e=>{if(e.target.closest('.term'))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('focusout',hideTip);
+document.addEventListener('click',e=>{const t=e.target.closest('.term');if(t)showTip(t);else hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+addEventListener('scroll',hideTip,{passive:true});
+
+/* ---------- tabs ---------- */
+const TABS=['task','train','res'];
+function showTab(t){
+  TABS.forEach(k=>{$('#tab-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)});
+  hideTip(); try{history.replaceState(null,'','#'+t)}catch(e){}
+  scrollTo({top:0});
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- data: the notebook's corpus, rebuilt exactly ---------- */
+const PRODUCTS=['Aster','Boreal','Cobalt','Dahlia','Ember','Fjord','Ginkgo','Helix','Iris','Juniper','Kestrel','Lumen','Mosaic','Nimbus','Orchid','Praxis','Quasar','Rivet','Saffron','Tundra','Umber','Vesper','Willow','Zephyr'];
+const REGIONS=['North America','Europe','Asia Pacific'];
+const RESP=['2 business hours','4 business hours','1 business day','2 business days'];
+const CHAN=['customer portal','support email','telephone hotline'];
+const DOCS=[];
+PRODUCTS.forEach((p,pi)=>REGIONS.forEach((r,ri)=>{
+  const resp=RESP[(pi+ri)%4], ch=CHAN[(pi+2*ri)%3];
+  DOCS.push({id:'DOC-'+(1000+13*pi+7*ri),product:p,region:r,resp,ch,train:pi<18,
+    text:`${p} support policy for ${r}. The first response target is ${resp}. Customers must contact support through the ${ch}. This policy applies to standard subscriptions during local business hours.`});
+}));
+const TRAIN_DOCS=DOCS.filter(d=>d.train);
+const terms=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
+class BM25{
+  constructor(c){this.c=c;this.tok=c.map(d=>terms(d.text));this.cnt=this.tok.map(r=>{const m={};r.forEach(t=>m[t]=(m[t]||0)+1);return m});
+    this.avg=this.tok.reduce((a,r)=>a+r.length,0)/c.length;this.df={};this.tok.forEach(r=>new Set(r).forEach(t=>this.df[t]=(this.df[t]||0)+1))}
+  idf(t){const n=this.c.length,df=this.df[t]||0;return df?Math.log(1+(n-df+.5)/(df+.5)):0}
+  scoreAll(q){
+    const qs=[...new Set(terms(q))];
+    return this.c.map((d,i)=>{let s=0;for(const t of qs){const tf=this.cnt[i][t];if(!tf)continue;s+=this.idf(t)*tf*2.2/(tf+1.2*(.25+.75*this.tok[i].length/this.avg))}return {s,d}})
+      .sort((a,b)=>b.s-a.s||(a.d.id<b.d.id?-1:1));
+  }
+  search(q,k=3){return this.scoreAll(q).filter(x=>x.s>0).slice(0,k).map(x=>x.d)}
+}
+const BM_ALL=new BM25(DOCS), BM_TRAIN=new BM25(TRAIN_DOCS);
+const pj=v=>Array.isArray(v)?'['+v.map(pj).join(', ')+']':(v&&typeof v==='object')?'{'+Object.entries(v).map(([k,x])=>JSON.stringify(k)+': '+pj(x)).join(', ')+'}':JSON.stringify(v);
+function makeSteps(doc,eng){
+  const q=`${doc.product} ${doc.region} support policy`;
+  const aS={tool:'search',query:q}, o1={results:eng.search(q).map(d=>({document_id:d.id,preview:d.text.slice(0,135)}))};
+  const aR={tool:'read',document_id:doc.id}, o2={document_id:doc.id,text:doc.text};
+  const aF={tool:'finish',document_ids:[doc.id]};
+  return [{hist:[],act:aS,res:o1},{hist:[[aS,o1]],act:aR,res:o2},{hist:[[aS,o1],[aR,o2]],act:aF,res:{status:'done'}}];
+}
+const histLines=h=>h.length?h.flatMap(([a,o])=>['Assistant action: '+pj(a),'Tool result: '+pj(o)]):['(none)'];
+const userText=(q,h)=>['Question: '+q,'Tool history:',...histLines(h)].join('\n');
+
+/* ---------- tab 1: loop diagram ---------- */
+$('#loopSvg').innerHTML=`<defs><marker id="al" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l8 4-8 4" fill="none" stroke="var(--fg-3)" stroke-width="1.8"/></marker></defs>
+<rect class="box" x="10" y="60" width="130" height="70" rx="10"/><text x="75" y="92" text-anchor="middle" class="tt">Question</text><text x="75" y="110" text-anchor="middle" class="sub">from the user</text>
+<path class="flow" d="M140 95H208" marker-end="url(#al)"/>
+<rect class="hl" x="210" y="45" width="190" height="100" rx="12"/><text x="305" y="88" text-anchor="middle" class="tt">Agent (the model)</text><text x="305" y="108" text-anchor="middle" class="sub">writes one JSON action</text>
+<path class="flow" d="M400 78H478" marker-end="url(#al)"/><text x="440" y="68" text-anchor="middle" class="lbl">1 action</text>
+<rect class="box" x="480" y="45" width="150" height="100" rx="10"/><text x="555" y="88" text-anchor="middle" class="tt">Tool (code)</text><text x="555" y="108" text-anchor="middle" class="sub">search or read</text>
+<path class="flow" d="M478 114H402" marker-end="url(#al)"/><text x="440" y="134" text-anchor="middle" class="lbl">2 result</text>
+<path class="flow" d="M305 145V172H705V134" marker-end="url(#al)"/><text x="505" y="168" text-anchor="middle" class="lbl">3 finish</text>
+<rect class="box" x="660" y="60" width="90" height="70" rx="10"/><text x="705" y="92" text-anchor="middle" class="tt">Done</text><text x="705" y="110" text-anchor="middle" class="sub">IDs reported</text>`;
+
+/* ---------- tab 1: stepper ---------- */
+const Q_EX='Find the support policy for Tundra in Europe.';
+const TUNDRA_EU=DOCS.find(d=>d.product==='Tundra'&&d.region==='Europe');
+const STEPS=makeSteps(TUNDRA_EU,BM_ALL);
+const NOTES=['The model reads only the question. It writes a search built from the product, the region and "support policy".',
+ 'Three candidates came back. The model picks one to read. Only an ID that appeared in the results is allowed.',
+ 'It reports the document it read as its evidence. The loop ends.'];
+let stepI=0;
+function renderStep(){
+  const S=STEPS[stepI];
+  $$('#stepSeg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===stepI));
+  $('#qEx').textContent='Question: '+Q_EX;
+  $('#c1').textContent=userText(Q_EX,S.hist);
+  $('#c2').textContent=JSON.stringify(S.act); $('#c2n').textContent=NOTES[stepI];
+  let h='';
+  if(stepI===0){
+    h='<p class="small muted">The search code scored every document with BM25 and returned the top 3:</p>'+S.res.results.map((r,i)=>`<div class="doc"><div class="id"><span>${r.document_id}</span>${i===0?'<span class="tag live">top match</span>':''}</div><span>${esc(r.preview)}&hellip;</span></div>`).join('');
+  }else if(stepI===1){
+    h='<p class="small muted">The read code looked the ID up and returned the full text:</p>'+`<div class="doc"><div class="id"><span>${S.res.document_id}</span></div><span>${esc(S.res.text)}</span></div>`;
+  }else{
+    h=`<p class="small muted">The loop stops and records the final IDs:</p><div class="doc"><div class="id"><span>final IDs</span><span class="tag live">&#10003; correct</span></div><b style="font-family:var(--mono)">${TUNDRA_EU.id}</b><span class="xs muted">This is the correct ([[gold]]) document for the question, so this question counts as a success.</span></div>`.replace('[[gold]]','gold');
+  }
+  $('#c3').innerHTML=h;
+}
+$$('#stepSeg button').forEach(b=>b.onclick=()=>{stepI=+b.dataset.s;renderStep()});
+$('#stepNext').onclick=()=>{stepI=(stepI+1)%3;renderStep()};
+$('#stepReset').onclick=()=>{stepI=0;renderStep()};
+renderStep();
+
+/* ---------- tab 1: product explorer ---------- */
+$('#pgrid').innerHTML=PRODUCTS.map((p,i)=>`<button class="pchip" data-p="${p}" style="--tc:${i<18?'var(--c1)':'var(--c3)'}" aria-pressed="false"><b>${p}</b><small>${i<18?'training':'test'}</small></button>`).join('');
+function showProduct(p){
+  $$('#pgrid .pchip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));
+  $('#docs').innerHTML=DOCS.filter(d=>d.product===p).map(d=>`<div class="doc"><div class="id"><span>${d.id}</span><span class="tag ${d.train?'':'live'}" style="${d.train?'':'color:var(--c3)'}">${d.train?'training':'test'}</span></div><span><span class="hi-p">${d.product} support policy for ${d.region}.</span> The first response target is <span class="hi-r">${d.resp}</span>. Customers must contact support through the <span class="hi-c">${d.ch}</span>. This policy applies to standard subscriptions during local business hours.</span></div>`).join('');
+}
+$('#pgrid').addEventListener('click',e=>{const b=e.target.closest('.pchip');if(b)showProduct(b.dataset.p)});
+showProduct('Tundra');
+$('#splitViz').innerHTML=`<div class="eyebrow">72 documents</div><div style="display:flex;height:28px;border-radius:7px;overflow:hidden;font-family:var(--mono);font-size:12px"><div style="flex:54;background:color-mix(in oklab,var(--c1) 22%,var(--card));border:1px solid var(--c1);display:grid;place-items:center">54 train</div><div style="flex:18;background:color-mix(in oklab,var(--c3) 24%,var(--card));border:1px solid var(--c3);display:grid;place-items:center">18 test</div></div><p class="xs muted">Test products: Saffron, Tundra, Umber, Vesper, Willow, Zephyr. None of their documents appear in training.</p>`;
+
+/* ---------- tab 1: BM25 widget ---------- */
+const PRESETS=['Tundra Europe support policy','Tundra support policy','Europe','telephone hotline Asia Pacific','response time hours'];
+$('#bmPresets').innerHTML=PRESETS.map(p=>`<button class="chip" data-q="${p}">${p}</button>`).join('');
+function renderBM(){
+  const q=$('#bmq').value, toks=[...new Set(terms(q))], n=DOCS.length;
+  $('#bmIdf').innerHTML=toks.length?toks.map(t=>{const df=BM_ALL.df[t]||0,w=BM_ALL.idf(t);
+    return `<div class="bar" style="grid-template-columns:96px minmax(0,1fr) 130px"><span class="nm">${esc(t)}</span><div class="track"><div class="fill" style="width:${Math.min(100,w/3.2*100)}%;background:var(--c2)"></div></div><span class="pv" style="text-align:left;font-size:11.5px">${df?`in ${df} of ${n} docs`:'in no document'}</span></div>`}).join(''):'<p class="small muted">Type a query.</p>';
+  const all=BM_ALL.scoreAll(q).filter(x=>x.s>0), top=all.slice(0,5), max=top.length?top[0].s:1;
+  $('#bmRes').innerHTML=top.length?top.map((x,i)=>`<div class="bar" style="grid-template-columns:70px minmax(0,1fr) 44px;opacity:${i<3?1:.45}"><span class="nm">${x.d.id}</span><div class="track"><div class="fill" style="width:${x.s/max*100}%;background:${i<3?'var(--c4)':'var(--border-strong)'}"></div></div><span class="pv">${x.s.toFixed(2)}</span></div><div class="xs muted" style="margin:-4px 0 2px 80px;opacity:${i<3?1:.45}">${x.d.product} &middot; ${x.d.region}${i<3?'':' (not returned)'}</div>`).join('')
+    :'<p class="small muted">No document matches. The tool returns an empty list.</p>';
+}
+$('#bmq').addEventListener('input',renderBM);
+$('#bmPresets').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$('#bmq').value=b.dataset.q;renderBM()}});
+renderBM();
+
+/* ---------- tab 2: decisions ---------- */
+const DAHLIA=DOCS.find(d=>d.product==='Dahlia'&&d.region==='North America');
+const TSTEPS=makeSteps(DAHLIA,BM_TRAIN);
+const TQ='What is the first response target for Dahlia in North America?';
+$('#tq').textContent='Training question: '+TQ;
+const decIn=['the question only','the question + the search results','the question + search results + the document text'];
+const decNm=['search','read','finish'];
+$('#decCards').innerHTML=TSTEPS.map((s,i)=>`<div class="col"><h4>Decision ${i+1} &middot; ${decNm[i]}</h4><div class="eyebrow">Input</div><p class="small muted" style="margin:0">${decIn[i]}</p><div class="eyebrow">Target (what to write)</div><div class="pre sc-only" style="background:color-mix(in oklab,var(--c2) 10%,var(--card))">${esc(JSON.stringify(s.act))}</div></div>`).join('');
+const FORMS=['What is the first response target for {p} in {r}?','Which support channel should {p} customers in {r} use?','Find the support policy for {p} in {r}.','For {p} in {r}, where is the response-time policy documented?'];
+$('#forms').innerHTML=FORMS.map((f,i)=>`<span class="chip" style="cursor:default">${esc(f.replace('{p}','Dahlia').replace('{r}','North America'))}${i%2===0?' <span class="tag" style="margin-left:6px">also in test</span>':''}</span>`).join('');
+
+/* ---------- tab 2: prompt vs completion ---------- */
+const SYSTEM='You are a document search agent. Return exactly one JSON object and no prose. Available actions: {"tool":"search","query":"..."}, {"tool":"read","document_id":"..."}, {"tool":"finish","document_ids":["..."]}. First search, then read a relevant result, then finish with the IDs of documents you read. Never invent a document ID. Use tool results as evidence.';
+let exI=0, mask=true;
+function renderMask(){
+  const s=TSTEPS[exI];
+  const prompt=`<|im_start|>system\n${SYSTEM}<|im_end|>\n<|im_start|>user\n${userText(TQ,s.hist)}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`;
+  $('#maskBox').className='pre'+(mask?' masking':'');
+  $('#maskBox').innerHTML=`<span class="m">${esc(prompt)}</span><span class="sc">${esc(JSON.stringify(s.act))}&lt;|im_end|&gt;</span>`;
+  $$('#exSeg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===exI));
+  $$('#maskSeg button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='1')===mask));
+}
+$$('#exSeg button').forEach(b=>b.onclick=()=>{exI=+b.dataset.s;renderMask()});
+$$('#maskSeg button').forEach(b=>b.onclick=()=>{mask=b.dataset.m==='1';renderMask()});
+renderMask();
+
+/* ---------- tab 2: quantization shades ---------- */
+$('#shade16').innerHTML='<div class="smooth"></div>';
+$('#shade4').innerHTML=[...Array(16)].map((_,i)=>`<i style="background:color-mix(in oklab,var(--c2) ${Math.round(i/15*100)}%,var(--card))"></i>`).join('');
+
+/* ---------- tab 2: LoRA ---------- */
+const PER_LAYER=22528, LAYERS=28, BASE=596049920;
+function renderLora(){
+  const r=+$('#rk').value, ad=r*PER_LAYER*LAYERS, pct=ad/(BASE+ad)*100;
+  $('#rkV').textContent='r = '+r; $('#trN').textContent=ad.toLocaleString(); $('#trP').textContent=pct.toFixed(2)+'%';
+  $('#trBar').style.width=(pct/7*100)+'%'; $('#qAd').textContent=(r*(1024+2048)).toLocaleString();
+  const bw=4+r*.55, ah=4+r*.55, bx=190, ax=bx+bw+36;
+  $('#loraSvg').innerHTML=`<defs><marker id="al2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l8 4-8 4" fill="none" stroke="var(--fg-3)" stroke-width="1.8"/></marker></defs>
+  <rect class="box" x="20" y="30" width="110" height="200" rx="8"/><text x="75" y="136" text-anchor="middle" class="tt" style="font-size:22px">W</text>
+  <text x="75" y="252" text-anchor="middle" class="lbl">frozen</text><text x="75" y="270" text-anchor="middle" class="sub">2,048 &times; 1,024</text>
+  <text x="160" y="136" text-anchor="middle" style="font-size:22px;fill:var(--fg-3)">+</text>
+  <rect class="hl" x="${bx}" y="30" width="${bw}" height="200" rx="4"/><text x="${bx+bw/2}" y="252" text-anchor="middle" class="lbl">B</text><text x="${bx+bw/2}" y="270" text-anchor="middle" class="sub">2,048 &times; ${r}</text>
+  <text x="${bx+bw+18}" y="136" text-anchor="middle" style="font-size:18px;fill:var(--fg-3)">&times;</text>
+  <rect class="hl" x="${ax}" y="${130-ah/2}" width="110" height="${ah}" rx="4"/><text x="${ax+55}" y="${130+ah/2+20}" text-anchor="middle" class="lbl">A</text><text x="${ax+55}" y="${130+ah/2+36}" text-anchor="middle" class="sub">${r} &times; 1,024</text>
+  <text x="500" y="270" text-anchor="end" class="sub">B &times; A has the same shape as W</text>`;
+}
+$('#rk').addEventListener('input',renderLora); renderLora();
+
+/* ---------- tab 2: learning-rate toy ---------- */
+function lrPanel(lr,title,desc,n,x0){
+  const X=x=>90+x*38, Y=y=>102-y*19; let path='';
+  for(let x=-2.3;x<=2.3;x+=.05)path+=(path?'L':'M')+X(x).toFixed(1)+' '+Y(x*x).toFixed(1);
+  let x=x0,pts=[x];for(let i=0;i<n;i++){x=x-lr*2*x;pts.push(x)}
+  const poly=pts.map(p=>X(p).toFixed(1)+','+Y(p*p).toFixed(1)).join(' ');
+  return `<div class="lrp"><svg class="dg" viewBox="0 0 180 112" role="img" aria-label="${title}"><path d="${path}" fill="none" stroke="var(--border-strong)" stroke-width="2"/><polyline points="${poly}" fill="none" stroke="var(--c2)" stroke-width="1.5" stroke-dasharray="3 3"/>${pts.map((p,i)=>`<circle cx="${X(p).toFixed(1)}" cy="${Y(p*p).toFixed(1)}" r="${i===0?4:3}" fill="${i===0?'var(--c3)':'var(--c2)'}"/>`).join('')}</svg><div class="t">${title}</div><div class="d">${desc}</div></div>`;
+}
+$('#lrs').innerHTML=lrPanel(.04,'Too small','Many tiny hops. It is slow to reach the bottom of the valley.',7,-1.3)+lrPanel(.3,'About right','Big hops at first, smaller ones near the bottom.',5,-1.3)+lrPanel(1.05,'Too large','Overshoots the bottom and bounces further out each time.',6,-1.3);
+
+/* ---------- tab 2: accumulation animation ---------- */
+$('#acc').innerHTML=[...Array(8)].map((_,i)=>`<div class="accb">${i+1}</div>`).join('')+'<div class="accu">update weights</div>';
+(function(){
+  const bs=$$('#acc .accb'),u=$('#acc .accu');let i=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){bs.forEach(b=>b.classList.add('on'));u.classList.add('on');return}
+  setInterval(()=>{ if(i<8){bs[i].classList.add('on');u.classList.remove('on')} else if(i===8){u.classList.add('on')} else {bs.forEach(b=>b.classList.remove('on'));u.classList.remove('on');i=-1} i++ },420);
+})();
+$('#steps81').innerHTML=[...Array(81)].map((_,i)=>`<i title="Step ${i+1}: examples ${i*8+1} to ${i*8+8}"></i>`).join('');
+
+/* ---------- tab 2: settings list ---------- */
+const SET=[
+ ['lr','Learning rate','2e-4','Size of each nudge. 0.0002 is a common starting point for LoRA.'],
+ ['batch','Batch size &times; accumulation','1 &times; 8','8 examples per update (see above).'],
+ ['epoch','Epochs','1','One pass over the 648 examples, which is 81 steps.'],
+ ['optimizer','Optimizer','adamw_8bit','Decides how corrections become updates. The 8-bit version saves memory.'],
+ ['warmup','Warmup ratio','0.03','The first few percent of steps use a smaller, rising learning rate.'],
+ ['fp16','Number format','fp16','The T4 cannot do bf16, so the notebook uses fp16 automatically.'],
+ ['maxlen','Max length','1,536 tokens','Longest allowed example. The longest actual one is 374, and the notebook checks this so no target gets cut off.'],
+ ['','Packing','off','Each example is trained on its own rather than glued to others.']
+];
+$('#setlist').innerHTML=SET.map(r=>`<div class="setrow"><b>${r[0]?T(r[0],r[1]):r[1]}</b><span class="v">${r[2]}</span><span class="m">${r[3]}</span></div>`).join('');
+
+/* ---------- tab 2: loss chart ---------- */
+const LOSS=[[10,.376164],[20,.002804],[30,.000284],[40,.000132],[50,.000082],[60,.000074],[70,.000097],[80,.000076]];
+let scale='log';
+function renderLoss(){
+  const W=560,H=270,l=60,r=16,t=16,b=36,pw=W-l-r,ph=H-t-b;
+  const X=s=>l+s/90*pw;
+  const Y=v=>scale==='log'?t+(1-(Math.log10(v)+5)/5)*ph:t+(1-v/.4)*ph;
+  const ticks=scale==='log'?[1,.1,.01,.001,.0001,.00001]:[0,.1,.2,.3,.4];
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Training loss logged every 10 steps, falling from 0.376 at step 10 to under 0.0001 by step 60.">`;
+  ticks.forEach(v=>{const y=Y(Math.max(v,1e-5));o+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(--border)"/><text x="${l-6}" y="${y+3}" text-anchor="end">${scale==='log'?(v>=.001?v:v.toExponential(0)):v}</text>`});
+  for(let s=0;s<=80;s+=20)o+=`<text x="${X(s)}" y="${H-16}" text-anchor="middle">${s}</text>`;
+  o+=`<text x="${W-r}" y="${H-2}" text-anchor="end">training steps</text><text x="${l}" y="10">loss${scale==='log'?' (log scale)':''}</text>`;
+  const pts=LOSS.map(([s,v])=>[X(s),Y(v),s,v]);
+  o+=`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`;
+  pts.forEach((p,i)=>{o+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--c2)" stroke="var(--card)" stroke-width="2"><title>Step ${p[2]}: loss ${p[3]}</title></circle>`;
+    if(i<3||scale==='log'&&i===7)o+=`<text x="${p[0]+8}" y="${p[1]-8}" style="fill:var(--fg)">${p[3]}</text>`});
+  o+='</svg>';
+  $('#lossChart').innerHTML=o;
+  $$('#scaleSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===scale));
+}
+$$('#scaleSeg button').forEach(b=>b.onclick=()=>{scale=b.dataset.v;renderLoss()});
+renderLoss();
+
+/* ---------- tab 3: validator ---------- */
+function parseAction(raw){
+  let o;try{o=JSON.parse(raw)}catch(e){return {ok:false,why:'Not valid JSON on its own. Any extra text, such as a greeting or a code fence, makes parsing fail.'}}
+  if(o===null||typeof o!=='object'||Array.isArray(o))return {ok:false,why:'Valid JSON, but not an object like {...}.'};
+  const keys=Object.keys(o).sort().join(',');
+  if(o.tool==='search'){return keys==='query,tool'&&typeof o.query==='string'&&o.query.trim()?{ok:true,why:'A search with exactly the keys tool and query.'}:{ok:false,why:'tool is "search", but the keys must be exactly tool and query, and query must be non-empty text.'}}
+  if(o.tool==='read'){return keys==='document_id,tool'&&typeof o.document_id==='string'?{ok:true,why:'A read with exactly the keys tool and document_id.'}:{ok:false,why:'tool is "read", but the keys must be exactly tool and document_id (text).'}}
+  if(o.tool==='finish'){return keys==='document_ids,tool'&&Array.isArray(o.document_ids)&&o.document_ids.every(x=>typeof x==='string')?{ok:true,why:'A finish with exactly the keys tool and document_ids (a list of text).'}:{ok:false,why:'tool is "finish", but the keys must be exactly tool and document_ids (a list of text).'}}
+  return {ok:false,why:'tool must be "search", "read" or "finish".'};
+}
+const VS=[
+ {n:'Clean search',raw:'{"tool":"search","query":"Tundra Europe support policy"}',ctx:'Start of a question.'},
+ {n:'Extra prose',raw:'Sure! Here is my search: {"tool":"search","query":"Tundra Europe support policy"}',ctx:'Start of a question.'},
+ {n:'Code fence',raw:'```json\n{"tool":"search","query":"Tundra Europe support policy"}\n```',ctx:'Start of a question.'},
+ {n:'Wrong key',raw:'{"tool":"search","q":"Tundra Europe support policy"}',ctx:'Start of a question.'},
+ {n:'Invented ID',raw:'{"tool":"read","document_id":"DOC-1999"}',ctx:'After a search that returned DOC-1254, DOC-1247 and DOC-1261.',loop:'Gate B fails: DOC-1999 never appeared in the search results. This is the "never invent a document ID" rule.'},
+ {n:'Finish too early',raw:'{"tool":"finish","document_ids":["DOC-1254"]}',ctx:'After the search, but before any read.',loop:'Gate B fails: finish may only list documents that were read, and none has been.'}
+];
+let vi=0;
+$('#vPick').innerHTML=VS.map((v,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===0}">${v.n}</button>`).join('');
+function renderV(){
+  const v=VS[vi], a=parseAction(v.raw);
+  $$('#vPick .chip').forEach((c,i)=>c.setAttribute('aria-pressed',i===vi));
+  const loopFail=a.ok&&v.loop;
+  $('#vBox').innerHTML=`<div class="ctx">Context: ${esc(v.ctx)}</div><div class="pre">${esc(v.raw)}</div><div class="vrow"><span class="tag ${a.ok?'live':'bad'}">Gate A: ${a.ok?'&#10003; format ok':'&#10007; format rejected'}</span>${a.ok?`<span class="tag ${loopFail?'bad':'live'}">Gate B: ${loopFail?'&#10007; rejected':'&#10003; allowed'}</span>`:''}</div><p class="small muted" style="margin:0">${esc(loopFail?v.loop:a.why)}</p>${(!a.ok||loopFail)?'<p class="small" style="margin:0"><b>Result:</b> the loop stops here. That question counts as a failure.</p>':''}`;
+}
+$('#vPick').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){vi=+c.dataset.i;renderV()}});
+renderV();
+function renderOwn(){const a=parseAction($('#vOwn').value.trim());$('#vOwnOut').innerHTML=`<span class="tag ${a.ok?'live':'bad'}">${a.ok?'&#10003; passes Gate A':'&#10007; fails Gate A'}</span> ${esc(a.why)}`}
+$('#vOwn').addEventListener('input',renderOwn);renderOwn();
+
+/* ---------- tab 3: before / after ---------- */
+const BA=[['Support recall','',0,1,1,v=>Math.round(v*100)+'%'],['Valid-action rate','',0,1,1,v=>Math.round(v*100)+'%'],['Mean search calls','(task needs exactly 1; at most 2 allowed)',0,1,2,v=>v.toFixed(1)],['Mean latency','(seconds per question)',.731,3.071,4,v=>v.toFixed(2)+' s']];
+$('#ba').innerHTML=BA.map(m=>`<div class="ba"><div class="nm">${m[0]}<span>${m[1]}</span></div><div class="bar2"><div class="tr"><div class="fl" style="width:${m[2]/m[4]*100}%;background:var(--fg-3)"></div></div><span class="v">${m[5](m[2])}</span></div><div class="bar2"><div class="tr"><div class="fl" style="width:${m[3]/m[4]*100}%;background:var(--c2)"></div></div><span class="v">${m[5](m[3])}</span></div></div>`).join('');
+
+/* ---------- glossary per tab ---------- */
+$$('.glos').forEach(g=>{
+  const panel=$('#tab-'+g.dataset.tab), seen=new Set();
+  const items=[...panel.querySelectorAll('.term')].filter(t=>!t.closest('.glossary')).map(t=>t.dataset.t).filter(k=>GL[k]&&!seen.has(k)&&seen.add(k));
+  g.innerHTML=items.map(k=>`<div><b>${esc(GL[k][0])}</b>${esc(GL[k][1])}</div>`).join('');
+});
+const h0=location.hash.slice(1); if(TABS.includes(h0)) showTab(h0);
+
+</script>
+</body>
+</html>

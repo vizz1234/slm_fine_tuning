@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><script>(function(w,i,g){w[g]=w[g]||[];if(typeof w[g].push=='function')w[g].push(i)})
+(window,'AW-16634577510','google_tags_first_party');</script><script async src="/lrvc/"></script>
+			<script>
+				window.dataLayer = window.dataLayer || [];
+				function gtag(){dataLayer.push(arguments);}
+				gtag('js', new Date());
+				
+			</script>
+			
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is LLM Fine-Tuning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#ececef;
+  --border:#e4e4e7; --border-strong:#d4d4d8;
+  --fg:#09090b; --fg-2:#52525b; --fg-3:#8a8a93;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --ring:#a1a1aa;
+  --chart:#4f46e5; --chart-2:#d97706; --good:#059669; --bad:#e11d48;
+  --pos:#4f46e5; --neg:#e11d48;
+  --c0:#e11d48; --c1:#2563eb; --c2:#7c3aed; --c3:#d97706; --c4:#059669; --c5:#0891b2;
+  --shadow:0 1px 2px rgba(9,9,11,.05), 0 1px 3px rgba(9,9,11,.04);
+  --radius:12px;
+  --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+    --border:#27272a; --border-strong:#3f3f46;
+    --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+    --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+    --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+    --pos:#818cf8; --neg:#fb7185;
+    --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+  --border:#27272a; --border-strong:#3f3f46;
+  --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+  --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+  --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+  --pos:#818cf8; --neg:#fb7185;
+  --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 80px}
+h1,h2,h3{text-wrap:balance;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;line-height:1.1}
+h2{font-size:22px;font-weight:600}
+h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
+.lede{color:var(--fg-2);max-width:68ch;font-size:16px}
+.muted{color:var(--fg-2)} .small{font-size:13px} .xs{font-size:12px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
+.hero{display:grid;gap:14px;padding-block:8px 20px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--fg-2);width:fit-content}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
+section{padding-top:44px;display:grid;gap:18px}
+.sec-head{display:grid;gap:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.lab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2,.lab{grid-template-columns:minmax(0,1fr)}}
+.stack{display:grid;gap:12px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.btn{font:inherit;font-size:13.5px;font-weight:500;border-radius:8px;padding:8px 14px;border:1px solid var(--border);background:var(--card);color:var(--fg);cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.primary:hover{opacity:.9}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--muted);border-radius:9px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--fg-2);padding:5px 12px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+.tag{font-size:11.5px;font-weight:500;border-radius:6px;padding:2px 8px;border:1px solid var(--border);background:var(--muted);color:var(--fg-2);width:fit-content;white-space:nowrap}
+.tag.live{background:color-mix(in oklab,var(--good) 14%,var(--card));color:var(--good);border-color:color-mix(in oklab,var(--good) 35%,var(--card))}
+.tag.bad{background:color-mix(in oklab,var(--bad) 12%,var(--card));color:var(--bad);border-color:color-mix(in oklab,var(--bad) 30%,var(--card))}
+.example{font-family:var(--mono);font-size:12.5px;background:var(--muted);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;color:var(--fg-2);line-height:1.6}
+input[type=range]{width:100%;accent-color:var(--chart)}
+
+/* section 1: the idea */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch;gap:0}
+@media (max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.node{border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start;background:var(--card);border-top:3px solid var(--gc,var(--border-strong))}
+.node .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc,var(--fg-3))}
+.arrow{display:grid;place-items:center;color:var(--fg-3)}
+.arrow svg{width:36px;height:20px;overflow:visible}
+.arrow .flowline{stroke-dasharray:4 4;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-16}}
+@media (max-width:860px){.arrow{height:30px}.arrow svg{transform:rotate(90deg)}}
+.brain{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.brain i{aspect-ratio:1;border-radius:2px;background:var(--fg);display:block}
+.pair{font-family:var(--mono);font-size:11.5px;background:var(--muted);border-radius:6px;padding:6px 8px;color:var(--fg-2);display:grid;gap:2px}
+.pair b{color:var(--c4);font-weight:500}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:600px){.vs{grid-template-columns:minmax(0,1fr)}}
+.vs .card{display:grid;gap:10px;align-content:start}
+
+/* section 2: the loop */
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ph{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.55;transition:opacity .2s,border-color .2s,background .2s;border-top:3px solid var(--border-strong)}
+.ph b{font-size:13px}
+.ph span{font-size:12px;color:var(--fg-2)}
+.ph .n{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.ph.on{opacity:1;border-color:var(--chart);border-top-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+.ph.done{opacity:.85}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 48px;gap:10px;align-items:center;font-family:var(--mono);font-size:12.5px}
+.bar .track{height:18px;background:var(--muted);border-radius:5px;overflow:hidden;position:relative}
+.bar .fill{height:100%;background:var(--border-strong);border-radius:5px;transition:width .5s cubic-bezier(.3,.7,.2,1),background .3s}
+.bar.target .fill{background:var(--c4)}
+.bar.target .nm{color:var(--c4);font-weight:500}
+.bar .pv{text-align:right;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.bignum{font-size:38px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.explain{min-height:44px;color:var(--fg-2);font-size:14px}
+.explain b{color:var(--fg)}
+.meter{display:grid;gap:4px}
+
+/* section 3: lab */
+.wgrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;width:100%}
+.wgrid i{aspect-ratio:1;border-radius:2px;display:block;transition:background .15s,opacity .15s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--fg-3)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--lc)}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartbox text{font-family:var(--mono);font-size:10px;fill:var(--fg-3)}
+.out{display:grid;gap:10px}
+.out .example{min-height:92px}
+.msg{font-size:13px;color:var(--fg-2);border-left:3px solid var(--border-strong);padding-left:12px}
+@media (prefers-reduced-motion:reduce){.arrow .flowline{animation:none}.bar .fill,.wgrid i{transition:none}}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);margin-inline:-20px;padding:10px 20px;display:flex;gap:6px}
+.tabs button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--fg-2);padding:6px 12px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.tabs button:hover{background:var(--muted);color:var(--fg)}
+.tabs button[aria-selected="true"]{background:var(--primary);color:var(--primary-fg)}
+.tabs button span{font-family:var(--mono);font-size:11px;opacity:.65}
+/* why tab */
+.gap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:13px}
+.gap>div{padding:10px 12px;border-bottom:1px solid var(--border);min-width:0}
+.gap>div:nth-last-child(-n+3){border-bottom:0}
+.gap .h{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);background:var(--muted)}
+.gap .bad{color:var(--fg-2);background:color-mix(in oklab,var(--bad) 5%,var(--card))}
+.gap .good{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;background:color-mix(in oklab,var(--good) 7%,var(--card))}
+.gap .x{color:var(--bad);font-weight:600;margin-right:4px}
+.gap .ok{color:var(--good);font-weight:600;margin-right:4px}
+@media (max-width:700px){.gap{grid-template-columns:minmax(0,1fr)}.gap>div:nth-last-child(-n+3){border-bottom:1px solid var(--border)}}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.needs{grid-template-columns:minmax(0,1fr)}}
+.need{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.need .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.need .ex{font-size:12.5px;background:var(--muted);border-radius:8px;padding:8px 10px;color:var(--fg-2)}
+.picker{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg-2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip:hover{border-color:var(--border-strong);color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.rec{display:grid;gap:8px;border-left:3px solid var(--rc,var(--primary));padding-left:16px}
+.rec .name{font-family:var(--mono);font-size:15px;font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.5;transition:opacity .2s,border-color .2s,background .2s}
+.opt b{font-size:13px}.opt span{font-size:12px;color:var(--fg-2)}
+.opt.on{opacity:1;border-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+
+/* why v2 */
+.hire{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.hire{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.hire{grid-template-columns:minmax(0,1fr)}}
+.hc{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.hc .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in oklab,var(--gc) 13%,var(--card));color:var(--gc)}
+.hc .ic svg{width:20px;height:20px}
+.hc .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.hc.star{background:color-mix(in oklab,var(--c4) 6%,var(--card));border-color:color-mix(in oklab,var(--c4) 40%,var(--border))}
+.bubble{border-radius:12px;padding:10px 12px;font-size:13.5px;max-width:92%}
+.bubble.u{background:var(--primary);color:var(--primary-fg);justify-self:end;border-bottom-right-radius:3px}
+.bubble.a{background:var(--muted);color:var(--fg);border-bottom-left-radius:3px}
+.chat{display:grid;gap:8px;align-content:start}
+.chat .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.pains{grid-template-columns:minmax(0,1fr)}}
+.pain{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.pain b{font-size:13px}.pain span{font-size:12.5px;color:var(--fg-2)}
+.cost{display:grid;gap:10px}
+.cbar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
+.cbar .tr{height:22px;background:var(--muted);border-radius:6px;overflow:hidden}
+.cbar .fl{height:100%;border-radius:6px;transition:width .3s}
+.cbar .v{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.promptbox{display:grid;gap:4px}
+.seg2{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--muted)}
+.seg2 i{display:block;height:100%}
+.quiz{display:grid;gap:14px;justify-items:start}
+.qcard{font-size:18px;font-weight:600;letter-spacing:-.01em;border:1px dashed var(--border-strong);border-radius:12px;padding:18px 20px;width:100%;background:var(--muted)}
+.qbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
+@media (max-width:600px){.qbtns{grid-template-columns:minmax(0,1fr)}}
+.qb{font:inherit;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px;color:var(--fg)}
+.qb:hover{background:var(--muted)}
+.qb b{font-size:14px}.qb span{font-size:12.5px;color:var(--fg-2)}
+.qb.right{border-color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--card))}
+.qb.wrong{border-color:var(--bad);background:color-mix(in oklab,var(--bad) 8%,var(--card))}
+.qb:disabled{cursor:default}
+.fb{font-size:13.5px;color:var(--fg-2);min-height:42px}
+.fb b{color:var(--fg)}
+
+/* why v3 diagrams */
+.dg{width:100%;height:auto;display:block}
+.dg text{font-family:var(--sans);fill:var(--fg)}
+.dg .mono{font-family:var(--mono)}
+.dg .sub{fill:var(--fg-2);font-size:12px}
+.dg .tt{font-size:14px;font-weight:600}
+.dg .lbl{font-family:var(--mono);font-size:10.5px;fill:var(--fg-3);letter-spacing:.06em;text-transform:uppercase}
+.dg .box{fill:var(--card);stroke:var(--border-strong);stroke-width:1.5}
+.dg .ln{stroke:var(--fg-3);stroke-width:1.5;fill:none}
+.dg .flow{stroke:var(--fg-3);stroke-width:2;fill:none;stroke-dasharray:5 5;animation:dash 1s linear infinite}
+.dg .hl{fill:color-mix(in oklab,var(--c4) 8%,var(--card));stroke:var(--c4);stroke-width:2}
+@media (prefers-reduced-motion:reduce){.dg .flow{animation:none}}
+
+/* v4 */
+.chat{grid-template-columns:minmax(0,1fr);min-width:0}
+.chat .bubble{overflow-wrap:anywhere}
+.dg .hl{fill:color-mix(in oklab,var(--c2) 9%,var(--card));stroke:var(--c2);stroke-width:2}
+.qbtns{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media (max-width:700px){.qbtns{grid-template-columns:minmax(0,1fr)!important}}
+.mx{display:grid;gap:10px}
+.mhead,.mrow{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) 30px minmax(0,1fr);align-items:stretch}
+.mhead span{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);text-align:center;padding-bottom:2px}
+.mhead i{display:block}
+.marr{display:grid;place-items:center;color:var(--fg-3)}
+.marr svg{width:22px;height:14px}
+.mb{font:inherit;text-align:center;border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:center;min-width:0;background:var(--muted);color:var(--fg)}
+.mb b{font-size:14px;font-weight:600}
+.mb span{font-size:12px;color:var(--fg-2)}
+.mb.prob{cursor:default}
+.mb.try{background:color-mix(in oklab,var(--c4) 10%,var(--card));border-color:color-mix(in oklab,var(--c4) 55%,var(--card));cursor:pointer}
+.mb.try b{color:var(--c4)}
+.mb.ft{background:color-mix(in oklab,var(--c2) 10%,var(--card));border-color:color-mix(in oklab,var(--c2) 55%,var(--card));cursor:pointer}
+.mb.ft b{color:var(--c2)}
+.mb.try:hover,.mb.ft:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.mb.sel{outline:2px solid var(--fg);outline-offset:2px}
+.mb{transition:transform .12s,box-shadow .12s}
+@media (max-width:760px){
+  .mhead{display:none}
+  .mrow{grid-template-columns:minmax(0,1fr);gap:6px;border:1px solid var(--border);border-radius:12px;padding:8px}
+  .marr{display:none}
+}
+.mpanel{border-left:3px solid var(--rc,var(--c4));padding:2px 0 2px 16px;display:grid;gap:8px;min-height:92px}
+.mpanel h3{font-size:16px}
+.mpanel p{color:var(--fg-2);font-size:14px}
+.mpanel p b{color:var(--fg);font-weight:600}
+.rule{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.rule{grid-template-columns:minmax(0,1fr)}}
+.rule .card{display:grid;gap:6px;align-content:start;border-top:3px solid var(--gc)}
+.rule .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.rule .big{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.when{grid-template-columns:minmax(0,1fr)}}
+.when .card{display:grid;gap:6px;align-content:start}
+.when .n{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.msel{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mchip{font:inherit;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:10px;padding:9px 12px;cursor:pointer;display:grid;gap:2px;color:var(--fg);min-width:0}
+.mchip small{font-size:11px;color:var(--fg-3);font-family:var(--mono)}
+.mchip b{font-size:13.5px;color:var(--c2)}
+.mchip:hover{background:var(--muted)}
+.mchip[aria-pressed="true"]{border-color:var(--c2);background:color-mix(in oklab,var(--c2) 9%,var(--card));box-shadow:var(--shadow)}
+.mp{display:grid;gap:14px}
+.mp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media (max-width:860px){.mp-grid{grid-template-columns:minmax(0,1fr)}}
+.mdl{display:grid;gap:10px;margin:0}
+.mdl dt{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);margin:0}
+.mdl dd{margin:0;font-size:14px;color:var(--fg)}
+.mp-fig{background:var(--muted);border-radius:10px;padding:10px;min-width:0}
+
+/* types flow */
+.axis{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:start;gap:0}
+@media (max-width:860px){.axis{grid-template-columns:minmax(0,1fr)}.axplus{padding:6px 0}}
+.axcol{display:grid;gap:8px;align-content:start;min-width:0}
+.axh{display:flex;gap:10px;align-items:center;margin-bottom:2px}
+.axh .n{width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-family:var(--mono);font-size:12px;flex:none}
+.axh b{font-size:14px;display:block}.axh span{font-size:12px;color:var(--fg-2);display:block}
+.axplus{display:grid;place-items:center;font-size:24px;color:var(--fg-3);align-self:center}
+.axi{border:1px solid color-mix(in oklab,var(--c2) 50%,var(--card));background:color-mix(in oklab,var(--c2) 7%,var(--card));border-radius:10px;padding:8px 12px;display:grid;gap:1px;min-width:0}
+.axi small{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-3)}
+.axi b{color:var(--c2);font-size:13.5px}.axi span{font-size:12px;color:var(--fg-2)}
+.axg{border:1px dashed var(--c2);border-radius:12px;padding:8px;display:grid;gap:8px;background:color-mix(in oklab,var(--c2) 3%,var(--card))}
+.axg>small{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--c2);padding:0 4px}
+.pairw{overflow-x:auto}
+.pairt{display:grid;grid-template-columns:minmax(150px,1.1fr) repeat(3,minmax(110px,1fr));gap:6px;min-width:560px}
+.pairt .h{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-3);padding:4px 6px}
+.pairt .r{font-size:13px;font-weight:600;padding:8px 6px;display:flex;align-items:center}
+.pairt .c{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;font-family:var(--mono);background:var(--card);display:grid;gap:3px;align-content:center}
+.pairt .c.me{border-color:var(--c2);background:color-mix(in oklab,var(--c2) 9%,var(--card))}
+.rstep{display:grid;gap:8px}
+.rstep .q{display:flex;gap:10px;align-items:center}
+.rstep .q .n{width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-family:var(--mono);font-size:12px;flex:none}
+.rstep .q b{font-size:14px}
+.rcp{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);align-items:stretch}
+@media (max-width:760px){.rcp{grid-template-columns:minmax(0,1fr)}.rcp .axplus{padding:4px 0}}
+.rcard{border:1px solid color-mix(in oklab,var(--c2) 55%,var(--card));background:color-mix(in oklab,var(--c2) 8%,var(--card));border-radius:12px;padding:12px 14px;display:grid;gap:6px;align-content:start}
+.rcard .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.rcard h3{color:var(--c2);font-size:17px}
+.rnote{border-left:3px solid var(--c2);padding:2px 0 2px 14px;font-size:13.5px;color:var(--fg-2)}
+.mgrp{display:grid;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="badge"><span class="dot"></span> LLM fine-tuning &middot; overview</span>
+  <h1>What is fine-tuning?</h1>
+  <p class="lede">Fine-tuning continues training a pretrained model on your own input and output examples, so it produces the format, labels or tone you need consistently.</p>
+</header>
+
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-why" aria-selected="true" data-tab="why"><span>A</span>Before fine-tuning</button>
+  <button role="tab" id="t-methods" aria-selected="false" data-tab="methods"><span>B</span>Fine-tuning methods</button>
+  <button role="tab" id="t-how" aria-selected="false" data-tab="how"><span>C</span>How training works</button>
+</nav>
+
+<div id="tab-why" role="tabpanel" aria-labelledby="t-why">
+
+<section id="gap">
+  <div class="sec-head">
+    <div class="eyebrow">01 &middot; The problem</div>
+    <h2>Same input, different output</h2>
+    <p class="muted">A pretrained model answers in general-purpose prose. Many applications need a specific format, label set or tone every time.</p>
+  </div>
+  <div class="card stack">
+    <div class="grid2">
+      <div class="chat">
+        <div class="lbl">Pretrained model</div>
+        <div class="bubble u">The invoice doubled after I changed plans.</div>
+        <div class="bubble a">Sorry to hear that! Billing changes can be confusing. Here are a few tips for reviewing your charges&hellip;</div>
+        <span class="tag bad">Readable, but a program can't use it</span>
+      </div>
+      <div class="chat">
+        <div class="lbl">Fine-tuned model</div>
+        <div class="bubble u">The invoice doubled after I changed plans.</div>
+        <div class="bubble a mono" style="font-size:12.5px">{"team":"billing","issue":"plan_change_charge"}</div>
+        <span class="tag live">Matches the required format</span>
+      </div>
+    </div>
+    <div class="pains">
+      <div class="pain"><b>Inconsistent</b><span>Format and tone vary between replies.</span></div>
+      <div class="pain"><b>Long prompts</b><span>Rules and examples are re-sent on every call.</span></div>
+      <div class="pain"><b>Cost at scale</b><span>Long prompts add latency and token cost.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="where">
+  <div class="sec-head">
+    <div class="eyebrow">02 &middot; Where each method acts</div>
+    <h2>Four ways to change what comes out</h2>
+    <p class="muted">Each method intervenes at a different point in the pipeline. Fine-tuning is the only one that changes the model.</p>
+  </div>
+  <div class="card"><svg class="dg" viewBox="0 0 1000 340" role="img" aria-label="Pipeline from data to prompt to model to output to check. RAG adds facts into the prompt, prompting edits the prompt text, fine-tuning changes the model weights, validation checks the output.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l8 4-8 4" fill="none" stroke="var(--fg-3)" stroke-width="1.8"/></marker></defs>
+<!-- main row -->
+<rect class="box" x="20" y="130" width="130" height="70" rx="10"/><text x="85" y="160" text-anchor="middle" class="tt">Your data</text><text x="85" y="179" text-anchor="middle" class="sub">docs, database</text>
+<rect class="box" x="230" y="130" width="140" height="70" rx="10"/><text x="300" y="160" text-anchor="middle" class="tt">Prompt</text><text x="300" y="179" text-anchor="middle" class="sub">text sent to model</text>
+<rect class="hl" x="450" y="115" width="190" height="100" rx="12"/><text x="545" y="148" text-anchor="middle" class="tt">Model</text><text x="545" y="167" text-anchor="middle" class="sub">learned weights</text>
+<g transform="translate(497,178)"><rect x="0" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.25"/><rect x="10" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.83"/><rect x="20" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.67"/><rect x="30" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.50"/><rect x="40" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.33"/><rect x="50" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.92"/><rect x="60" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.75"/><rect x="70" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.58"/><rect x="80" y="0" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.42"/><rect x="0" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.58"/><rect x="10" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.42"/><rect x="20" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.25"/><rect x="30" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.83"/><rect x="40" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.67"/><rect x="50" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.50"/><rect x="60" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.33"/><rect x="70" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.92"/><rect x="80" y="8" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.75"/><rect x="0" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.92"/><rect x="10" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.75"/><rect x="20" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.58"/><rect x="30" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.42"/><rect x="40" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.25"/><rect x="50" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.83"/><rect x="60" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.67"/><rect x="70" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.50"/><rect x="80" y="16" width="8" height="6" rx="1.5" style="fill:var(--c2);opacity:0.33"/></g>
+<rect class="box" x="710" y="130" width="120" height="70" rx="10"/><text x="770" y="160" text-anchor="middle" class="tt">Output</text><text x="770" y="179" text-anchor="middle" class="sub">the reply</text>
+<rect class="box" x="880" y="130" width="100" height="70" rx="10"/><text x="930" y="160" text-anchor="middle" class="tt">Your code</text><text x="930" y="179" text-anchor="middle" class="sub">uses reply</text>
+<path class="flow" d="M150 165H228" marker-end="url(#ah)"/><path class="flow" d="M370 165H448" marker-end="url(#ah)"/><path class="flow" d="M640 165H708" marker-end="url(#ah)"/><path class="flow" d="M830 165H878" marker-end="url(#ah)"/>
+<!-- annotations above: prompting, validation -->
+<rect x="205.0" y="30" width="190" height="62" rx="10" style="fill:color-mix(in oklab,var(--c3) 11%,var(--card));stroke:var(--c3);stroke-width:1.5"/>
+<text x="300" y="52" text-anchor="middle" class="tt" style="fill:var(--c3);font-size:13px">Prompting</text>
+<text x="300" y="68" text-anchor="middle" class="sub">Write instructions and</text>
+<text x="300" y="82" text-anchor="middle" class="sub">examples into the prompt</text>
+<path class="ln" d="M300 92V128" marker-end="url(#ah)"/>
+<rect x="830" y="30" width="150" height="62" rx="10" style="fill:color-mix(in oklab,var(--c1) 11%,var(--card));stroke:var(--c1);stroke-width:1.5"/>
+<text x="905" y="52" text-anchor="middle" class="tt" style="fill:var(--c1);font-size:13px">Validation</text>
+<text x="905" y="68" text-anchor="middle" class="sub">Code checks the</text>
+<text x="905" y="82" text-anchor="middle" class="sub">reply before use</text>
+<path class="ln" d="M930 92V128" marker-end="url(#ah)"/>
+<!-- below: RAG, fine-tuning -->
+<rect x="95.0" y="262" width="190" height="62" rx="10" style="fill:color-mix(in oklab,var(--c5) 11%,var(--card));stroke:var(--c5);stroke-width:1.5"/>
+<text x="190" y="284" text-anchor="middle" class="tt" style="fill:var(--c5);font-size:13px">RAG</text>
+<text x="190" y="300" text-anchor="middle" class="sub">Look up current facts and</text>
+<text x="190" y="314" text-anchor="middle" class="sub">add them to the prompt</text>
+<path class="ln" d="M190 262V172" marker-end="url(#ah)"/>
+<rect x="430.0" y="262" width="230" height="62" rx="10" style="fill:color-mix(in oklab,var(--c2) 11%,var(--card));stroke:var(--c2);stroke-width:1.5"/>
+<text x="545" y="284" text-anchor="middle" class="tt" style="fill:var(--c2);font-size:13px">Fine-tuning</text>
+<text x="545" y="300" text-anchor="middle" class="sub">Train on examples to change</text>
+<text x="545" y="314" text-anchor="middle" class="sub">the model itself. Prompt stays short.</text>
+<path class="ln" d="M545 262V217" marker-end="url(#ah)"/>
+</svg></div>
+</section>
+
+<section id="match">
+  <div class="sec-head">
+    <div class="eyebrow">03 &middot; Match the problem to the fix</div>
+    <h2>Try the no-tuning fix first</h2>
+    <p class="muted">Read left to right: start with the problem, try the no-training fix, and fine-tune only if that fails. Tap any box for detail.</p>
+  </div>
+  <div class="card stack">
+    <div class="mx">
+      <div class="mhead"><span>Your problem</span><i></i><span>Try first (no tuning)</span><i></i><span>Then fine-tune with</span></div>
+      <div class="mrow">
+  <div class="mb prob"><b>Missing knowledge</b><span>Facts, fresh data</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="0" data-k="try"><b>RAG</b><span>Search + cite docs</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="0" data-k="ft"><b>Domain pretraining</b><span>Rarely worth it</span></button>
+</div>
+<div class="mrow">
+  <div class="mb prob"><b>Wrong format / style</b><span>Format, tone, task</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="1" data-k="try"><b>Prompt + few-shot</b><span>Skills, templates</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="1" data-k="ft"><b>SFT + LoRA / QLoRA</b><span>Cheap adapter tuning</span></button>
+</div>
+<div class="mrow">
+  <div class="mb prob"><b>Prefers A over B</b><span>Tone, safety, taste</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="2" data-k="try"><b>Prompt guidelines</b><span>Plus examples, judge</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="2" data-k="ft"><b>DPO / ORPO</b><span>Preference pairs</span></button>
+</div>
+<div class="mrow">
+  <div class="mb prob"><b>Optimize a score</b><span>Human-rated rewards</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="3" data-k="try"><b>Best-of-N + judge</b><span>Rerank, no training</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="3" data-k="ft"><b>PPO / RLHF</b><span>Reward model + RL</span></button>
+</div>
+<div class="mrow">
+  <div class="mb prob"><b>Checkable answers</b><span>Math, code, logic</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="4" data-k="try"><b>Reasoning model</b><span>Thinking + self-check</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="4" data-k="ft"><b>GRPO / RLVR</b><span>RL with auto-checkers</span></button>
+</div>
+<div class="mrow">
+  <div class="mb prob"><b>Needs actions</b><span>Live data, actions</span></div><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb try" data-i="5" data-k="try"><b>Tools, MCP, skills</b><span>Agent calls them live</span></button><div class="marr" aria-hidden="true"><svg viewBox="0 0 22 14"><path d="M1 7h18" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M14 2l6 5-6 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></div>
+  <button class="mb ft" data-i="5" data-k="ft"><b>Tool-call SFT</b><span>Only if tools misfire</span></button>
+</div>
+
+    </div>
+    <div class="mpanel" id="mxPanel" aria-live="polite"></div>
+  </div>
+  <div class="rule">
+    <div class="card" style="--gc:var(--c5)"><div class="k">RAG</div><div class="big">What the model should know</div><p class="small muted">Facts, documents, fresh data.</p></div>
+    <div class="card" style="--gc:var(--c2)"><div class="k">Fine-tuning</div><div class="big">How the model should behave</div><p class="small muted">Format, style, tone, task habits.</p></div>
+    <div class="card" style="--gc:var(--c4)"><div class="k">Tools &amp; skills</div><div class="big">What the model should do</div><p class="small muted">Live data lookups and actions.</p></div>
+  </div>
+</section>
+
+<section id="order">
+  <div class="sec-head">
+    <div class="eyebrow">04 &middot; Order to try things</div>
+    <h2>Each step costs more than the last</h2>
+    <p class="muted">Move right only when the previous step can't fix the problem reliably. Reinforcement learning comes last.</p>
+  </div>
+  <div class="card"><svg class="dg" viewBox="0 0 960 290" role="img" aria-label="Order to try things: prompting, few-shot examples, RAG or tools, then SFT with LoRA, DPO, and reinforcement learning last. Effort and risk increase left to right."><defs><marker id="ahl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l8 4-8 4" fill="none" stroke="var(--fg-3)" stroke-width="1.8"/></marker></defs><rect x="20" y="144" width="140" height="56" rx="10" style="fill:color-mix(in oklab,var(--c4) 12%,var(--card));stroke:var(--c4);stroke-width:1.5"/><text x="32" y="164" class="lbl" style="fill:var(--c4)">Step 1</text><text x="32" y="184" style="font-size:12.5px;font-weight:600">Prompting</text><rect x="176" y="120" width="140" height="80" rx="10" style="fill:color-mix(in oklab,var(--c4) 12%,var(--card));stroke:var(--c4);stroke-width:1.5"/><text x="188" y="140" class="lbl" style="fill:var(--c4)">Step 2</text><text x="188" y="160" style="font-size:12.5px;font-weight:600">Few-shot examples</text><rect x="332" y="96" width="140" height="104" rx="10" style="fill:color-mix(in oklab,var(--c4) 12%,var(--card));stroke:var(--c4);stroke-width:1.5"/><text x="344" y="116" class="lbl" style="fill:var(--c4)">Step 3</text><text x="344" y="136" style="font-size:12.5px;font-weight:600">RAG or tools</text><rect x="488" y="72" width="140" height="128" rx="10" style="fill:color-mix(in oklab,var(--c2) 12%,var(--card));stroke:var(--c2);stroke-width:1.5"/><text x="500" y="92" class="lbl" style="fill:var(--c2)">Step 4</text><text x="500" y="112" style="font-size:12.5px;font-weight:600">SFT + LoRA</text><rect x="644" y="48" width="140" height="152" rx="10" style="fill:color-mix(in oklab,var(--c2) 12%,var(--card));stroke:var(--c2);stroke-width:1.5"/><text x="656" y="68" class="lbl" style="fill:var(--c2)">Step 5</text><text x="656" y="88" style="font-size:12.5px;font-weight:600">DPO</text><rect x="800" y="24" width="140" height="176" rx="10" style="fill:color-mix(in oklab,var(--c2) 12%,var(--card));stroke:var(--c2);stroke-width:1.5"/><text x="812" y="44" class="lbl" style="fill:var(--c2)">Step 6</text><text x="812" y="64" style="font-size:12.5px;font-weight:600">RL (GRPO / PPO)</text><path d="M20 214H940" stroke="var(--fg-3)" stroke-width="1.5" fill="none" marker-end="url(#ahl)"/><text x="20" y="236" class="lbl">more effort, data and risk</text><path d="M20 256H452" stroke="var(--c4)" stroke-width="3" stroke-linecap="round"/><text x="20" y="276" class="sub" style="fill:var(--c4);font-weight:600">No training. Try these first.</text><path d="M488 256H940" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/><text x="488" y="276" class="sub" style="fill:var(--c2);font-weight:600">Changes the model. Only if the steps on the left fall short.</text></svg></div>
+</section>
+
+<section id="justify">
+  <div class="sec-head">
+    <div class="eyebrow">05 &middot; When fine-tuning is justified</div>
+    <h2>Three signals that training is worth it</h2>
+  </div>
+  <div class="when">
+    <div class="card"><span class="n">01</span><h3>Prompting can't fix it reliably</h3><p class="small muted">You've tried clear instructions and examples, and outputs still drift on a measurable share of cases.</p></div>
+    <div class="card"><span class="n">02</span><h3>Latency or cost at high volume</h3><p class="small muted">Long prompts are re-sent on every call. A tuned model, often a smaller one, can do the same job with a short prompt.</p></div>
+    <div class="card"><span class="n">03</span><h3>Strict style or format at scale</h3><p class="small muted">Downstream code depends on exact labels, a schema, or a fixed voice, thousands of times a day.</p></div>
+  </div>
+</section>
+
+<section id="cost">
+  <div class="sec-head">
+    <div class="eyebrow">06 &middot; Prompt cost at volume</div>
+    <h2>Long prompts add cost on every request</h2>
+    <p class="muted">Instructions and examples sent with each request count as input tokens. Training moves them into the model, so each request can be shorter.</p>
+  </div>
+  <div class="card cost">
+    <label class="row" style="flex-wrap:nowrap"><span class="mono small" style="white-space:nowrap">requests / day</span>
+      <input type="range" id="reqs" min="1000" max="100000" step="1000" value="20000"><span class="mono small" id="reqsV" style="min-width:56px;text-align:right"></span></label>
+    <div class="promptbox">
+      <div class="eyebrow">Contents of one request (illustrative)</div>
+      <div class="cbar"><span>Prompting only</span><div class="seg2"><i style="width:84%;background:var(--c3)"></i><i style="width:16%;background:var(--c1)"></i></div><span class="v">~900 tok</span></div>
+      <div class="cbar"><span>Fine-tuned</span><div class="seg2"><i style="width:6%;background:var(--c3)"></i><i style="width:16%;background:var(--c1)"></i></div><span class="v">~150 tok</span></div>
+      <div class="legend" style="margin-top:2px"><span style="--lc:var(--c3)">instructions + examples</span><span style="--lc:var(--c1)">the actual message</span></div>
+    </div>
+    <div class="eyebrow" style="margin-top:6px">Input tokens per day</div>
+    <div class="cbar"><span>Prompting only</span><div class="tr"><div class="fl" id="cb1" style="background:var(--c3)"></div></div><span class="v" id="cv1"></span></div>
+    <div class="cbar"><span>Fine-tuned</span><div class="tr"><div class="fl" id="cb2" style="background:var(--c4)"></div></div><span class="v" id="cv2"></span></div>
+    <p class="small muted" id="costNote"></p>
+    <p class="xs muted">Illustrative numbers. Real savings depend on the task, and training has a one-time cost.</p>
+  </div>
+</section>
+
+<section id="pick">
+  <div class="sec-head">
+    <div class="eyebrow">07 &middot; Check your understanding</div>
+    <h2>Knowledge, behavior, or action?</h2>
+    <p class="muted">Facts that change should be retrieved, actions should be tool calls, and a consistent way of responding is what training handles.</p>
+  </div>
+  <div class="card quiz">
+    <div class="row between" style="width:100%"><span class="eyebrow" id="qn"></span><span class="tag" id="qscore"></span></div>
+    <div class="qcard" id="qcard"></div>
+    <div class="qbtns">
+      <button class="qb" data-a="k"><b>Knowledge</b><span>A fact to fetch at answer time (RAG, tools)</span></button>
+      <button class="qb" data-a="b"><b>Behavior</b><span>A response pattern to train (fine-tuning)</span></button>
+      <button class="qb" data-a="a"><b>Action</b><span>Something to do live (tools, MCP, skills)</span></button>
+    </div>
+    <div class="fb" id="qfb"></div>
+    <button class="btn primary" id="qnext" hidden>Next &rarr;</button>
+  </div>
+</section>
+
+</div>
+
+<div id="tab-methods" role="tabpanel" aria-labelledby="t-methods" hidden>
+<section id="axes">
+  <div class="sec-head">
+    <div class="eyebrow">01 &middot; How the types fit together</div>
+    <h2>Two separate choices, not one list</h2>
+    <p class="muted">SFT, DPO, PPO and GRPO describe <b style="color:var(--fg)">what the model learns from</b>. Full fine-tuning, PEFT, LoRA and QLoRA describe <b style="color:var(--fg)">how many weights get changed</b>. They answer different questions, so you pick one from each side.</p>
+  </div>
+  <div class="card stack">
+    <div class="axis">
+      <div class="axcol">
+        <div class="axh"><span class="n">1</span><div><b>Training signal</b><span>what the model learns from, and how it is graded</span></div></div>
+        <div class="axi"><small>raw text</small><b>Continued pretraining</b><span>predict the next word on domain text</span></div>
+        <div class="axi"><small>input &rarr; ideal output</small><b>SFT</b><span>imitate worked examples</span></div>
+        <div class="axi"><small>better vs worse answer</small><b>DPO / ORPO</b><span>prefer the better one</span></div>
+        <div class="axi"><small>human rankings &rarr; reward model</small><b>PPO / RLHF</b><span>chase a learned score with reinforcement learning</span></div>
+        <div class="axi"><small>automatic check</small><b>GRPO / RLVR</b><span>reinforce answers that pass tests or an answer key</span></div>
+      </div>
+      <div class="axplus">+</div>
+      <div class="axcol">
+        <div class="axh"><span class="n">2</span><div><b>Weight update</b><span>how much of the model is trained</span></div></div>
+        <div class="axi"><small>every weight</small><b>Full fine-tuning</b><span>most capacity, most memory</span></div>
+        <div class="axg"><small>PEFT: train only a small part</small>
+          <div class="axi"><small>small add-on matrices</small><b>LoRA</b><span>the most widely used PEFT method</span></div>
+          <div class="axi"><small>add-on + 4-bit base</small><b>QLoRA</b><span>LoRA with a quantized base to save memory</span></div>
+        </div>
+      </div>
+    </div>
+    <hr class="sep">
+    <div class="eyebrow">Pair one from each side. Any pairing is possible in principle.</div>
+    <div class="pairw"><div class="pairt">
+      <div class="h"></div><div class="h">Full</div><div class="h">LoRA</div><div class="h">QLoRA</div>
+      <div class="r">Continued pretraining</div><div class="c">Pretraining + full</div><div class="c">Pretraining + LoRA</div><div class="c">Pretraining + QLoRA</div>
+      <div class="r">SFT</div><div class="c">SFT + full</div><div class="c">SFT + LoRA</div><div class="c me">SFT + QLoRA<span class="tag live" style="width:fit-content">used in the practical example</span></div>
+      <div class="r">DPO / ORPO</div><div class="c">DPO + full</div><div class="c">DPO + LoRA</div><div class="c">DPO + QLoRA</div>
+      <div class="r">PPO / RLHF</div><div class="c">PPO + full</div><div class="c">PPO + LoRA</div><div class="c">PPO + QLoRA</div>
+      <div class="r">GRPO / RLVR</div><div class="c">GRPO + full</div><div class="c">GRPO + LoRA</div><div class="c">GRPO + QLoRA</div>
+    </div></div>
+    <p class="small muted">Two cautions. PPO stays heavy whatever you pair it with, because several models run at once. And continued pretraining often updates all weights, because it has to move a lot.</p>
+  </div>
+</section>
+
+<section id="recipe">
+  <div class="sec-head">
+    <div class="eyebrow">02 &middot; Which recipe fits?</div>
+    <h2>Answer two questions</h2>
+    <p class="muted">Use this once prompting, RAG and tools have fallen short. First say what you can supply as training data, then what hardware you have.</p>
+  </div>
+  <div class="card stack">
+    <div class="rstep"><div class="q"><span class="n">1</span><b>What can you supply as training data?</b></div><div class="picker" id="rq1"></div></div>
+    <div class="rstep"><div class="q"><span class="n">2</span><b>How much GPU memory do you have?</b></div><div class="picker" id="rq2"></div></div>
+    <hr class="sep">
+    <div class="rcp"><div class="rcard" id="rc1"></div><div class="axplus">+</div><div class="rcard" id="rc2"></div></div>
+    <div class="rnote" id="rnote"></div>
+  </div>
+</section>
+
+<section id="mth">
+  <div class="sec-head">
+    <div class="eyebrow">03 &middot; Each type in detail</div>
+    <h2>The data it needs, how it learns, when to use it</h2>
+    <p class="muted">Pick any type. The first row is the training signal, the second is how the weights are updated.</p>
+  </div>
+  <div class="card stack">
+    <div id="msel" class="stack"></div>
+    <div class="mp" id="mp"></div>
+  </div>
+</section>
+</div>
+
+<div id="tab-how" role="tabpanel" aria-labelledby="t-how" hidden>
+<!-- 1 -->
+<section id="idea">
+  <div class="sec-head">
+    <div class="eyebrow">01 &middot; The idea</div>
+    <h2>Same model, trained a little more</h2>
+    <p class="muted">Fine-tuning starts from a model that is already trained and keeps training it on your examples. This tab walks through supervised fine-tuning (SFT), the default method.</p>
+  </div>
+
+  <div class="card stack">
+    <div class="flow">
+      <div class="node" style="--gc:var(--c1)">
+        <div class="k">Start &middot; base model</div>
+        <h3>Pretrained on general text</h3>
+        <div class="brain" id="brainA" aria-hidden="true"></div>
+        <p class="small muted">Knows grammar, facts and reasoning. Doesn't know <i>your</i> format or rules.</p>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 36 20"><path class="flowline" d="M2 10h28" stroke="currentColor" stroke-width="2" fill="none"/><path d="M26 4l8 6-8 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>
+      <div class="node" style="--gc:var(--c3)">
+        <div class="k">Add &middot; your examples</div>
+        <h3>Input &rarr; desired output</h3>
+        <div class="pair"><span>"Invoice doubled after I changed plans."</span><b>{"team":"billing","issue":"plan_change"}</b></div>
+        <div class="pair"><span>"My API token stopped working."</span><b>{"team":"technical","issue":"api_auth"}</b></div>
+        <p class="small muted">Typically hundreds to thousands of reviewed pairs.</p>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 36 20"><path class="flowline" d="M2 10h28" stroke="currentColor" stroke-width="2" fill="none"/><path d="M26 4l8 6-8 6" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>
+      <div class="node" style="--gc:var(--c4)">
+        <div class="k">Result &middot; adapted model</div>
+        <h3>Same network, shifted weights</h3>
+        <div class="brain" id="brainB" aria-hidden="true"></div>
+        <p class="small muted">A small share of weights moved. The behavior is now built in.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="vs">
+    <div class="card">
+      <span class="tag">Prompting</span>
+      <h3>Changes the request</h3>
+      <p class="small muted">Rules and examples ride along in every prompt. The model is untouched, so the instruction costs tokens each time and can be ignored.</p>
+    </div>
+    <div class="card">
+      <span class="tag live">Fine-tuning</span>
+      <h3>Changes the model</h3>
+      <p class="small muted">The behavior is learned once, in the weights. Prompts get shorter and output gets more consistent. Setup and evaluation cost more.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="loop">
+  <div class="sec-head">
+    <div class="eyebrow">02 &middot; The learning loop</div>
+    <h2>One training step, in four moves</h2>
+    <p class="muted">Task: the model must start its reply with <code>{</code> (a JSON record) instead of chatting. Press <b>Next</b> and watch its first-word probabilities.</p>
+  </div>
+
+  <div class="card stack">
+    <div class="phases" id="phases"></div>
+    <div class="lab">
+      <div class="stack">
+        <div class="example" id="exLoop"></div>
+        <div class="eyebrow">Model's probability for the first token</div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="stack">
+        <div class="meter">
+          <div class="eyebrow">Loss (how wrong)</div>
+          <div class="bignum" id="lossNum">0.00</div>
+          <div class="small muted" id="lossSub"></div>
+        </div>
+        <div class="explain" id="explain"></div>
+        <div class="row">
+          <button class="btn primary" id="next">Next &rarr;</button>
+          <button class="btn" id="auto">&#9654; Auto-play</button>
+          <button class="btn" id="reset">Reset</button>
+          <span class="tag" id="roundTag">step 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="lab">
+  <div class="sec-head">
+    <div class="eyebrow">03 &middot; See it change</div>
+    <h2>Drag the training steps</h2>
+    <p class="muted">Loss falls, a small set of weights shift, and the model's answer to the same message changes.</p>
+  </div>
+
+  <div class="card stack">
+    <div class="row between">
+      <label class="row" style="flex:1;min-width:240px;flex-wrap:nowrap"><span class="mono small" style="white-space:nowrap">training steps</span>
+        <input type="range" id="steps" min="0" max="200" value="0" step="1"><span class="mono small" id="stepsV" style="min-width:34px;text-align:right">0</span></label>
+      <div class="seg" id="viewSeg"><button aria-pressed="true" data-v="delta">What changed (&Delta;)</button><button aria-pressed="false" data-v="w">Weights</button></div>
+    </div>
+    <div class="lab">
+      <div class="stack">
+        <div class="eyebrow">A slice of the model's weights</div>
+        <div class="wgrid" id="wgrid" role="img" aria-label="Grid of weights; coloured cells are the ones that changed during training"></div>
+        <div class="legend" id="legend"></div>
+        <div class="chartbox" id="chart"></div>
+      </div>
+      <div class="out">
+        <div class="eyebrow">Message</div>
+        <div class="example">"The invoice doubled after I changed plans."</div>
+        <div class="row between"><div class="eyebrow">Model says</div><span class="tag" id="verdict"></span></div>
+        <div class="example" id="answer"></div>
+        <div class="eyebrow">Required</div>
+        <div class="example">{ "team": "billing", "issue": "plan_change_charge" }</div>
+        <p class="msg" id="stageMsg"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /tab-how -->
+
+</div>
+
+<script>
+/* seeded random so the grid is stable */
+function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const $=s=>document.querySelector(s);
+
+/* ---------- 1. idea: two mini weight grids ---------- */
+(function(){
+  const r=rng(7);
+  const base=[...Array(72)].map(()=>.12+r()*.5);
+  const moved=base.map(()=>r()<.14);           // ~14% of weights moved
+  const draw=(el,after)=>{ el.innerHTML=base.map((b,i)=>{
+    if(after&&moved[i]) return `<i style="background:var(--c4);opacity:.95"></i>`;
+    return `<i style="opacity:${b.toFixed(2)}"></i>`}).join('')};
+  draw($('#brainA'),false); draw($('#brainB'),true);
+})();
+
+/* ---------- 2. learning loop ---------- */
+const TOK=['Sorry','I','Here','{','Other'];
+const L0=[2.0,1.3,1.2,0.0,0.6], TARGET=3, LR=2.6;
+let logits=L0.slice(), phase=0, round=0, timer=null;
+const sm=z=>{const m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b);return e.map(v=>v/s)};
+const PH=[
+  ['1','Show an example','Feed the input and the answer we want.'],
+  ['2','Model guesses','It outputs a probability for each next token.'],
+  ['3','Measure the error','Loss = how little probability went to the right token.'],
+  ['4','Nudge the weights','Shift weights so the right token gets more.']
+];
+$('#phases').innerHTML=PH.map((p,i)=>`<div class="ph" data-i="${i}"><span class="n">${p[0]}</span><b>${p[1]}</b><span>${p[2]}</span></div>`).join('');
+$('#bars').innerHTML=TOK.map((t,i)=>`<div class="bar ${i===TARGET?'target':''}" data-i="${i}"><span class="nm">${t==='{'?'<code>{</code>':t}</span><div class="track"><div class="fill" style="width:0"></div></div><span class="pv">0%</span></div>`).join('');
+const EXPL=[
+  'Input: <b>"The invoice doubled after I changed plans."</b> Target output starts with <b><code>{</code></b>.',
+  'The model picks its most likely first word. Right now that is <b>chatty prose</b>, not JSON.',
+  'The correct token <code>{</code> only gets a small probability, so <b>loss is high</b>.',
+  'Gradient descent moves weights a tiny step so <code>{</code> becomes <b>more likely next time</b>. Then repeat with the next example.'
+];
+function loss(){return -Math.log(sm(logits)[TARGET])}
+function render(){
+  const p=sm(logits);
+  document.querySelectorAll('.bar').forEach((b,i)=>{
+    b.querySelector('.fill').style.width=(p[i]*100).toFixed(1)+'%';
+    b.querySelector('.pv').textContent=Math.round(p[i]*100)+'%';
+  });
+  document.querySelectorAll('.ph').forEach((el,i)=>{
+    el.classList.toggle('on',i===phase); el.classList.toggle('done',i<phase);
+  });
+  $('#lossNum').textContent=loss().toFixed(2);
+  $('#lossSub').textContent=`P({) = ${(p[TARGET]*100).toFixed(0)}% → loss = −ln(${p[TARGET].toFixed(2)})`;
+  $('#explain').innerHTML=EXPL[phase];
+  $('#roundTag').textContent='step '+round;
+  $('#exLoop').textContent='input   → "The invoice doubled after I changed plans."\ntarget  → {"team":"billing","issue":"plan_change_charge"}\nprompt  → first token = ?';
+}
+function next(){
+  if(phase===3){ // apply the update: logit_i += lr * (y_i - p_i)
+    const p=sm(logits);
+    logits=logits.map((v,i)=>v+LR*((i===TARGET?1:0)-p[i]));
+    round++; phase=0;
+  } else phase++;
+  render();
+}
+function stopAuto(){clearInterval(timer);timer=null;$('#auto').innerHTML='&#9654; Auto-play'}
+$('#next').onclick=()=>{stopAuto();next()};
+$('#auto').onclick=()=>{ if(timer){stopAuto();return}
+  $('#auto').innerHTML='&#10073;&#10073; Pause'; timer=setInterval(next,1100) };
+$('#reset').onclick=()=>{stopAuto();logits=L0.slice();phase=0;round=0;render()};
+render();
+
+/* ---------- 3. lab ---------- */
+const COLS=32, ROWS=8, N=COLS*ROWS, MAXT=200;
+const r2=rng(21);
+const W0=[...Array(N)].map(()=>.1+r2()*.55);
+const DEL=[...Array(N)].map(()=>{ const hit=r2()<.16; return hit?(r2()<.5?-1:1)*(.35+r2()*.65):0 });
+let view='delta';
+$('#wgrid').innerHTML=[...Array(N)].map(()=>'<i></i>').join('');
+const cells=[...document.querySelectorAll('#wgrid i')];
+const lossAt=t=>.12+2.4*Math.exp(-t/42);
+const prog=t=>1-Math.exp(-t/48);      // how far weights have moved
+const STAGES=[
+  {max:25, ok:false, ans:'Sorry to hear that! Billing questions can be\nfrustrating. Here are a few tips to review\nyour plan change charges…',
+   msg:'Base behavior: helpful, but chatty prose. Nothing a program can parse.'},
+  {max:70, ok:false, ans:'Sure! Here is the record:\n{"team": "billing", "issue": "billing issue"}',
+   msg:'Starting to emit JSON, but with extra prose and a made-up label.'},
+  {max:130, ok:false, ans:'{"team": "billing", "issue": "billing_question"}',
+   msg:'Clean JSON now. The label is close but not in the approved set yet.'},
+  {max:1e9, ok:true, ans:'{ "team": "billing", "issue": "plan_change_charge" }',
+   msg:'Exact schema and label, no extra text. The behavior is now the default.'}
+];
+function legend(){
+  $('#legend').innerHTML = view==='delta'
+   ? '<span style="--lc:var(--muted-2)">unchanged</span><span style="--lc:var(--pos)">increased</span><span style="--lc:var(--neg)">decreased</span>'
+   : '<span style="--lc:var(--fg)">weight value (brightness)</span>';
+}
+function chart(t){
+  const W=420,H=130,pl=28,pb=18,pt=8,pr=8;
+  const x=v=>pl+(W-pl-pr)*v/MAXT, y=v=>pt+(H-pt-pb)*(1-(v/2.7));
+  let d='';for(let i=0;i<=MAXT;i+=4){d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(lossAt(i)).toFixed(1)}
+  const cx=x(t),cy=y(lossAt(t));
+  $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Training loss falling as steps increase">
+    <line x1="${pl}" y1="${H-pb}" x2="${W-pr}" y2="${H-pb}" stroke="var(--border-strong)"/>
+    <line x1="${pl}" y1="${pt}" x2="${pl}" y2="${H-pb}" stroke="var(--border-strong)"/>
+    <text x="${pl-4}" y="${pt+8}" text-anchor="end">loss</text>
+    <text x="${W-pr}" y="${H-4}" text-anchor="end">steps</text>
+    <path d="${d}" fill="none" stroke="var(--border-strong)" stroke-width="2"/>
+    <path d="${d}" fill="none" stroke="var(--chart)" stroke-width="2.5" stroke-dasharray="${(x(t)-pl)*1.02} 9999"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${H-pb}" stroke="var(--chart)" stroke-dasharray="3 3" opacity=".6"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--chart)" stroke="var(--card)" stroke-width="2"/>
+    <text x="${Math.min(cx+8,W-70)}" y="${Math.max(cy-8,pt+10)}" style="fill:var(--fg)">${lossAt(t).toFixed(2)}</text>
+  </svg>`;
+}
+function update(){
+  const t=+$('#steps').value, p=prog(t);
+  $('#stepsV').textContent=t;
+  cells.forEach((c,i)=>{
+    const d=DEL[i]*p;
+    if(view==='delta'){
+      if(d===0){c.style.background='var(--muted-2)';c.style.opacity=1}
+      else{c.style.background=d>0?'var(--pos)':'var(--neg)';c.style.opacity=(.18+Math.abs(d)*.82).toFixed(2)}
+    }else{
+      const v=Math.min(1,Math.max(.04,W0[i]+d*.5));
+      c.style.background='var(--fg)';c.style.opacity=v.toFixed(2);
+    }
+  });
+  chart(t);
+  const s=STAGES.find(s=>t<s.max);
+  $('#answer').textContent=s.ans;
+  $('#stageMsg').textContent=s.msg;
+  const v=$('#verdict'); v.textContent=s.ok?'✓ matches':'✗ off-spec'; v.className='tag '+(s.ok?'live':'bad');
+}
+$('#steps').addEventListener('input',update);
+$('#viewSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  view=b.dataset.v;
+  document.querySelectorAll('#viewSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  legend();update();
+});
+legend();update();
+
+
+/* ---------- tabs ---------- */
+const TABS=['why','methods','how'];
+function showTab(t){
+  TABS.forEach(k=>{
+    $('#tab-'+k).hidden=k!==t;
+    $('#t-'+k).setAttribute('aria-selected',k===t);
+  });
+  try{history.replaceState(null,'','#'+t)}catch(e){}
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+const h0=location.hash.slice(1); if(TABS.includes(h0)) showTab(h0);
+
+/* ---------- methods ---------- */
+const METHODS=[{"k": "pretrain", "signal": "Raw text", "name": "Domain pretraining", "effort": "High", "what": "Keeps training the base model on large amounts of unlabeled domain text, using the same next-token objective as the original pretraining.", "data": "Millions to billions of tokens of raw text. No labels.", "use": "The domain has vocabulary or language the base model handles badly, such as niche legal or clinical text, or a low-resource language.", "watch": "Expensive, and it does not reliably add facts you can look up. RAG is usually the better answer for knowledge.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 200\" role=\"img\" aria-label=\"Raw domain text goes into the model, which learns to predict the next token.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><text x=\"20\" y=\"24\" text-anchor=\"start\" class=\"lbl\">Raw domain text</text><rect class=\"box\" x=\"20\" y=\"36\" width=\"215\" height=\"74\" rx=\"10\"/><text x=\"32\" y=\"64\" class=\"sub mono\">The patient presented with</text><text x=\"32\" y=\"84\" class=\"sub mono\">acute chest pain and <tspan style=\"fill:var(--c2);font-weight:600\">[ ? ]</tspan></text><path class=\"flow\" d=\"M235 73L300 73\" marker-end=\"url(#ahm)\"/><rect class=\"hl\" x=\"300\" y=\"36\" width=\"115\" height=\"74\" rx=\"10\" style=\"\"/><text x=\"357.5\" y=\"71.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Model</text><text x=\"357.5\" y=\"87.0\" text-anchor=\"middle\" class=\"sub\">next token</text><path class=\"flow\" d=\"M415 73L468 73\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"468\" y=\"48\" width=\"72\" height=\"50\" rx=\"10\" style=\"stroke:var(--good);fill:color-mix(in oklab,var(--good) 9%,var(--card))\"/><text x=\"504.0\" y=\"78.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">dyspnea</text><text x=\"280\" y=\"150\" text-anchor=\"middle\" class=\"sub\">Repeat over millions of documents. The text itself is the answer key,</text><text x=\"280\" y=\"168\" text-anchor=\"middle\" class=\"sub\">so no labels are needed.</text></svg>", "grp": "s", "short": "Keep training on raw domain text."}, {"k": "sft", "signal": "Input → ideal output", "name": "SFT", "effort": "Low to medium", "what": "Trains the model on input/output examples so it learns the format, style or task you show it. Loss is computed on the response tokens only.", "data": "Often hundreds to a few thousand reviewed prompt → ideal response pairs.", "use": "The default first step: fixed schemas, label sets, tone, or a domain-specific task behavior.", "watch": "Quality beats quantity. Inconsistent examples teach inconsistent behavior.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 205\" role=\"img\" aria-label=\"A prompt and an ideal response form one example. The model is updated using loss on the response only.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><text x=\"20\" y=\"24\" text-anchor=\"start\" class=\"lbl\">One training example</text><rect class=\"box\" x=\"20\" y=\"36\" width=\"230\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"135.0\" y=\"64.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Prompt</text><text x=\"135.0\" y=\"80.0\" text-anchor=\"middle\" class=\"sub\">\"Invoice doubled after upgrade\"</text><text x=\"30\" y=\"110\" text-anchor=\"start\" class=\"lbl\">input, not scored</text><rect class=\"hl\" x=\"20\" y=\"122\" width=\"230\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"135.0\" y=\"150.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Ideal response</text><text x=\"135.0\" y=\"166.0\" text-anchor=\"middle\" class=\"sub mono\">{\"team\":\"billing\",...}</text><text x=\"30\" y=\"196\" text-anchor=\"start\" class=\"lbl\">loss computed here</text><path class=\"flow\" d=\"M250 66L330 92\" marker-end=\"url(#ahm)\"/><path class=\"flow\" d=\"M250 152L330 116\" marker-end=\"url(#ahm)\"/><rect class=\"hl\" x=\"330\" y=\"66\" width=\"120\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"390.0\" y=\"94.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Model</text><text x=\"390.0\" y=\"110.0\" text-anchor=\"middle\" class=\"sub\">weights updated</text><text x=\"472\" y=\"101\" class=\"sub mono\">&times; N pairs</text></svg>", "grp": "s", "short": "Learn from input to ideal-output examples."}, {"k": "tool", "signal": "Correct tool calls", "name": "Tool-call SFT", "effort": "Low to medium", "what": "SFT on conversations where the assistant makes the correct tool call: the right tool, the right arguments, in a valid format.", "data": "Logged or synthetic conversations with correct tool calls and results.", "use": "Only after clear tool descriptions and prompts still leave the model choosing the wrong tool or breaking the schema.", "watch": "Tool definitions change, so you may need to retrain when they do.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 195\" role=\"img\" aria-label=\"A user request, the assistant making a tool call, the tool result, and a plain-language reply. Training targets the tool call.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><text x=\"220\" y=\"34\" text-anchor=\"middle\" class=\"lbl\">learned from examples</text><rect class=\"box\" x=\"10\" y=\"48\" width=\"115\" height=\"82\" rx=\"10\" style=\"\"/><text x=\"67.5\" y=\"87.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">User</text><text x=\"67.5\" y=\"103.0\" text-anchor=\"middle\" class=\"sub\">\"Order A12?\"</text><path class=\"flow\" d=\"M125 89L145 89\" marker-end=\"url(#ahm)\"/><rect class=\"hl\" x=\"145\" y=\"48\" width=\"160\" height=\"82\" rx=\"10\"/><text x=\"225\" y=\"74\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Tool call</text><text x=\"225\" y=\"94\" text-anchor=\"middle\" class=\"sub mono\" style=\"font-size:11px\">{\"name\":\"get_order\",</text><text x=\"225\" y=\"110\" text-anchor=\"middle\" class=\"sub mono\" style=\"font-size:11px\">\"args\":{\"id\":\"A12\"}}</text><path class=\"flow\" d=\"M305 89L325 89\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"325\" y=\"48\" width=\"105\" height=\"82\" rx=\"10\" style=\"\"/><text x=\"377.5\" y=\"87.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Tool result</text><text x=\"377.5\" y=\"103.0\" text-anchor=\"middle\" class=\"sub\">shipped, 2 days</text><path class=\"flow\" d=\"M430 89L450 89\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"450\" y=\"48\" width=\"100\" height=\"82\" rx=\"10\" style=\"\"/><text x=\"500.0\" y=\"87.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Reply</text><text x=\"500.0\" y=\"103.0\" text-anchor=\"middle\" class=\"sub\">plain language</text><text x=\"280\" y=\"168\" text-anchor=\"middle\" class=\"sub\">The model learns the right tool, the right arguments, and a valid format.</text></svg>", "grp": "s", "short": "Learn correct tool calls from examples."}, {"k": "dpo", "signal": "Good vs bad answer", "name": "DPO / ORPO", "effort": "Medium", "what": "Learns from pairs of a preferred and a rejected answer to the same prompt, raising the likelihood of the preferred one relative to the other. There is no separate reward model. ORPO folds this into a single SFT-style stage.", "data": "Prompt + chosen + rejected triples, from human labels or a judge.", "use": "Tone, safety, helpfulness and style, which are easier to compare than to write rules for.", "watch": "Preference data must be consistent. It shapes style more than it teaches new skills.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 225\" role=\"img\" aria-label=\"A prompt with a chosen and a rejected answer. Training raises the probability of the chosen one and lowers the rejected one.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"box\" x=\"20\" y=\"16\" width=\"520\" height=\"34\" rx=\"10\" style=\"\"/><text x=\"280.0\" y=\"38.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Prompt: \"Reply to an angry customer.\"</text><rect class=\"box\" x=\"20\" y=\"66\" width=\"250\" height=\"52\" rx=\"10\" style=\"stroke:var(--good);fill:color-mix(in oklab,var(--good) 9%,var(--card))\"/><text x=\"145.0\" y=\"90.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Chosen</text><text x=\"145.0\" y=\"106.0\" text-anchor=\"middle\" class=\"sub\">calm, specific, offers a fix</text><rect class=\"box\" x=\"290\" y=\"66\" width=\"250\" height=\"52\" rx=\"10\" style=\"stroke:var(--bad);fill:color-mix(in oklab,var(--bad) 8%,var(--card))\"/><text x=\"415.0\" y=\"90.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Rejected</text><text x=\"415.0\" y=\"106.0\" text-anchor=\"middle\" class=\"sub\">defensive, vague</text><text x=\"20\" y=\"142\" text-anchor=\"start\" class=\"lbl\">probability of this answer</text><text x=\"290\" y=\"142\" text-anchor=\"start\" class=\"lbl\">probability of this answer</text><rect x=\"20\" y=\"150\" width=\"250\" height=\"12\" rx=\"4\" style=\"fill:var(--muted-2)\"/><rect x=\"20\" y=\"150\" width=\"110\" height=\"12\" rx=\"4\" style=\"fill:var(--fg-3);opacity:.55\"/><rect x=\"20\" y=\"170\" width=\"250\" height=\"12\" rx=\"4\" style=\"fill:var(--muted-2)\"/><rect x=\"20\" y=\"170\" width=\"175\" height=\"12\" rx=\"4\" style=\"fill:var(--good)\"/><rect x=\"290\" y=\"150\" width=\"250\" height=\"12\" rx=\"4\" style=\"fill:var(--muted-2)\"/><rect x=\"290\" y=\"150\" width=\"110\" height=\"12\" rx=\"4\" style=\"fill:var(--fg-3);opacity:.55\"/><rect x=\"290\" y=\"170\" width=\"250\" height=\"12\" rx=\"4\" style=\"fill:var(--muted-2)\"/><rect x=\"290\" y=\"170\" width=\"45\" height=\"12\" rx=\"4\" style=\"fill:var(--bad)\"/><text x=\"280\" y=\"210\" text-anchor=\"middle\" class=\"sub\">Grey bar: before training. Coloured bar: after. No separate reward model.</text></svg>", "grp": "s", "short": "Learn from better-versus-worse answer pairs."}, {"k": "ppo", "signal": "Ranked outputs", "name": "PPO / RLHF", "effort": "Very high", "what": "Humans rank model outputs, a reward model learns those rankings, and the policy is optimized with reinforcement learning to score higher. A penalty keeps it close to a reference model.", "data": "Human preference rankings, plus many generated samples.", "use": "Optimizing a score that cannot be written as rules, usually at the scale of a large lab.", "watch": "Several models in the loop, sensitive to settings, and the policy can exploit flaws in the reward model.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 235\" role=\"img\" aria-label=\"Policy writes an answer, a reward model scores it, and PPO updates the policy. A reference model limits drift.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"hl\" x=\"10\" y=\"76\" width=\"100\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"60.0\" y=\"104.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Policy</text><text x=\"60.0\" y=\"120.0\" text-anchor=\"middle\" class=\"sub\">the model</text><path class=\"flow\" d=\"M110 106L140 106\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"140\" y=\"76\" width=\"90\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"185.0\" y=\"111.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Answer</text><path class=\"flow\" d=\"M230 106L260 106\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"260\" y=\"76\" width=\"130\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"325.0\" y=\"104.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Reward model</text><text x=\"325.0\" y=\"120.0\" text-anchor=\"middle\" class=\"sub\">trained on rankings</text><path class=\"flow\" d=\"M390 106L420 106\" marker-end=\"url(#ahm)\"/><rect class=\"hl\" x=\"420\" y=\"76\" width=\"120\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"480.0\" y=\"104.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Update policy</text><text x=\"480.0\" y=\"120.0\" text-anchor=\"middle\" class=\"sub\">PPO</text><path class=\"flow\" d=\"M480 136V176H60V138\" marker-end=\"url(#ahm)\"/><text x=\"270\" y=\"196\" text-anchor=\"middle\" class=\"sub\">repeat</text><rect class=\"box\" x=\"200\" y=\"8\" width=\"170\" height=\"38\" rx=\"10\" style=\"stroke-dasharray:5 4\"/><text x=\"285.0\" y=\"32.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Reference model</text><path class=\"ln\" d=\"M370 27H480V74\" style=\"stroke-dasharray:3 4\"/><text x=\"425\" y=\"22\" text-anchor=\"middle\" class=\"sub\">KL penalty</text><text x=\"280\" y=\"226\" text-anchor=\"middle\" class=\"sub\">Typically four models at once: policy, reference, reward, and value.</text></svg>", "grp": "s", "short": "Learn from a reward model built from human rankings."}, {"k": "grpo", "signal": "Auto-checked result", "name": "GRPO / RLVR", "effort": "High", "what": "For each prompt the model samples a group of answers. An automatic checker (unit tests, an answer key) scores them, and answers that beat the group average are reinforced. It needs no learned reward model.", "data": "Prompts with verifiable outcomes, such as math problems with known answers or code with tests.", "use": "Building reasoning ability where correctness can be checked automatically.", "watch": "Only works when answers can be verified cheaply and reliably.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 225\" role=\"img\" aria-label=\"For one prompt the model samples a group of answers, an automatic checker scores each, and answers better than the group average are reinforced.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"box\" x=\"10\" y=\"76\" width=\"100\" height=\"62\" rx=\"10\" style=\"\"/><text x=\"60.0\" y=\"105.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Prompt</text><text x=\"60.0\" y=\"121.0\" text-anchor=\"middle\" class=\"sub\">math / code</text><path class=\"ln\" d=\"M110 107L150 31\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"150\" y=\"14\" width=\"125\" height=\"34\" rx=\"8\" style=\"stroke:var(--good);fill:color-mix(in oklab,var(--good) 9%,var(--card))\"/><text x=\"162\" y=\"35\" style=\"font-size:12.5px\">Answer 1</text><text x=\"255\" y=\"36\" text-anchor=\"middle\" style=\"font-size:15px;font-weight:700;fill:var(--good)\">✓</text><path class=\"ln\" d=\"M275 31L335 107\" marker-end=\"url(#ahm)\"/><path class=\"ln\" d=\"M110 107L150 75\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"150\" y=\"58\" width=\"125\" height=\"34\" rx=\"8\" style=\"stroke:var(--bad);fill:color-mix(in oklab,var(--bad) 8%,var(--card))\"/><text x=\"162\" y=\"79\" style=\"font-size:12.5px\">Answer 2</text><text x=\"255\" y=\"80\" text-anchor=\"middle\" style=\"font-size:15px;font-weight:700;fill:var(--bad)\">✗</text><path class=\"ln\" d=\"M275 75L335 107\" marker-end=\"url(#ahm)\"/><path class=\"ln\" d=\"M110 107L150 119\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"150\" y=\"102\" width=\"125\" height=\"34\" rx=\"8\" style=\"stroke:var(--good);fill:color-mix(in oklab,var(--good) 9%,var(--card))\"/><text x=\"162\" y=\"123\" style=\"font-size:12.5px\">Answer 3</text><text x=\"255\" y=\"124\" text-anchor=\"middle\" style=\"font-size:15px;font-weight:700;fill:var(--good)\">✓</text><path class=\"ln\" d=\"M275 119L335 107\" marker-end=\"url(#ahm)\"/><path class=\"ln\" d=\"M110 107L150 163\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"150\" y=\"146\" width=\"125\" height=\"34\" rx=\"8\" style=\"stroke:var(--bad);fill:color-mix(in oklab,var(--bad) 8%,var(--card))\"/><text x=\"162\" y=\"167\" style=\"font-size:12.5px\">Answer 4</text><text x=\"255\" y=\"168\" text-anchor=\"middle\" style=\"font-size:15px;font-weight:700;fill:var(--bad)\">✗</text><path class=\"ln\" d=\"M275 163L335 107\" marker-end=\"url(#ahm)\"/><rect class=\"box\" x=\"335\" y=\"76\" width=\"100\" height=\"62\" rx=\"10\" style=\"\"/><text x=\"385.0\" y=\"105.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Checker</text><text x=\"385.0\" y=\"121.0\" text-anchor=\"middle\" class=\"sub\">tests, key</text><path class=\"flow\" d=\"M435 107L458 107\" marker-end=\"url(#ahm)\"/><rect class=\"hl\" x=\"458\" y=\"76\" width=\"92\" height=\"62\" rx=\"10\" style=\"\"/><text x=\"504.0\" y=\"105.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Update</text><text x=\"504.0\" y=\"121.0\" text-anchor=\"middle\" class=\"sub\">favor ✓</text><text x=\"280\" y=\"208\" text-anchor=\"middle\" class=\"sub\">Compare answers within the group. No learned reward model.</text></svg>", "grp": "s", "short": "Learn from automatic checks such as tests or answer keys."}, {"k": "full", "grp": "u", "signal": "Every weight", "name": "Full fine-tuning", "effort": "High (memory)", "short": "Update every weight. Most capacity, most memory.", "what": "Every weight in the model can change. It is the most flexible option, and the one that LoRA and the rest of PEFT were designed to avoid when memory is tight.", "data": "Whatever the paired method needs. Larger runs usually want more data.", "use": "You have the GPU memory (often several GPUs), the data is large, and the behavior change is big enough that an add-on may fall short.", "watch": "Needs memory for weights, corrections and optimizer state. Each tuned variant is a full copy of the model.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 205\" role=\"img\" aria-label=\"A grid of weights where every cell is highlighted, meaning every weight can be updated.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><text x=\"20\" y=\"22\" class=\"lbl\">A slice of the model's weights</text><rect x=\"20\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"34\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"20\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"56\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 60%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"20\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"78\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 80%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"20\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"100\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 50%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"20\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"122\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 70%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"20\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"42\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"64\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"86\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"108\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"130\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"152\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"174\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"196\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"218\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"240\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"262\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><rect x=\"284\" y=\"144\" width=\"18\" height=\"18\" rx=\"3\" style=\"fill:color-mix(in oklab,var(--c2) 40%,var(--card));stroke:var(--c2);stroke-width:1\"/><text x=\"340\" y=\"70\" text-anchor=\"start\" class=\"sub\">Every weight can change.</text><text x=\"340\" y=\"92\" text-anchor=\"start\" class=\"sub\">Most capacity to learn.</text><text x=\"340\" y=\"120\" text-anchor=\"start\" class=\"sub\">Needs memory for the weights,</text><text x=\"340\" y=\"138\" text-anchor=\"start\" class=\"sub\">their corrections and the</text><text x=\"340\" y=\"156\" text-anchor=\"start\" class=\"sub\">optimizer's bookkeeping: often</text><text x=\"340\" y=\"174\" text-anchor=\"start\" class=\"sub\">several times the model's size.</text></svg>"}, {"k": "peft", "grp": "u", "signal": "A small share", "name": "PEFT", "effort": "Low to medium", "short": "The family of methods that train only a small part.", "what": "Parameter-efficient fine-tuning is the family name for methods that train a small number of extra or selected weights and leave the rest frozen. LoRA and QLoRA are the best known. \"PEFT\" is also the name of a popular Hugging Face library that implements them.", "data": "Whatever the paired method needs.", "use": "Almost any time full fine-tuning is more than you need or can afford.", "watch": "PEFT is not a training signal. You still choose SFT, DPO, GRPO or another method to say what the model learns from.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 205\" role=\"img\" aria-label=\"PEFT is a family of methods. LoRA and QLoRA are members, along with others such as prompt tuning and adapter layers.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"hl\" x=\"215\" y=\"12\" width=\"130\" height=\"44\" rx=\"10\" style=\"\"/><text x=\"280.0\" y=\"32.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">PEFT</text><text x=\"280.0\" y=\"48.0\" text-anchor=\"middle\" class=\"sub\">the family</text><path class=\"ln\" d=\"M280 56V82H95V108\"/><path class=\"ln\" d=\"M280 56V82H280V108\"/><path class=\"ln\" d=\"M280 56V82H465V108\"/><rect class=\"box\" x=\"20\" y=\"108\" width=\"150\" height=\"60\" rx=\"10\" style=\"stroke:var(--c2)\"/><text x=\"95.0\" y=\"136.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">LoRA</text><text x=\"95.0\" y=\"152.0\" text-anchor=\"middle\" class=\"sub\">small add-on matrices</text><rect class=\"box\" x=\"205\" y=\"108\" width=\"150\" height=\"60\" rx=\"10\" style=\"stroke:var(--c2)\"/><text x=\"280.0\" y=\"136.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">QLoRA</text><text x=\"280.0\" y=\"152.0\" text-anchor=\"middle\" class=\"sub\">LoRA on a 4-bit base</text><rect class=\"box\" x=\"390\" y=\"108\" width=\"150\" height=\"60\" rx=\"10\" style=\"\"/><text x=\"465.0\" y=\"136.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Others</text><text x=\"465.0\" y=\"152.0\" text-anchor=\"middle\" class=\"sub\">prompt tuning, adapter layers</text><text x=\"280\" y=\"192\" text-anchor=\"middle\" class=\"sub\">All of them train a small part of the model and leave the rest frozen.</text></svg>"}, {"k": "lora", "signal": "Add-on matrices", "name": "LoRA", "effort": "Low", "what": "The original weights stay frozen. You train a pair of small matrices (an adapter) whose product is added to selected weights. It is a method for changing fewer weights, so it pairs with SFT, DPO and others.", "data": "Whatever the paired method needs: for example the same input/output pairs as SFT.", "use": "GPU memory is limited, you need several task-specific variants, or you want to swap small adapter files on one shared base model.", "watch": "The rank limits capacity. Very large behavior shifts may need fuller training.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 225\" role=\"img\" aria-label=\"A frozen weight matrix W plus a small trainable adapter made of two thin matrices B and A.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"box\" x=\"30\" y=\"40\" width=\"120\" height=\"120\" rx=\"8\"/><text x=\"90\" y=\"104\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:20px\">W</text><text x=\"90\" y=\"178\" text-anchor=\"middle\" class=\"lbl\">frozen</text><text x=\"172\" y=\"106\" text-anchor=\"middle\" style=\"font-size:22px;fill:var(--fg-3)\">+</text><rect class=\"hl\" x=\"196\" y=\"40\" width=\"22\" height=\"120\" rx=\"5\"/><text x=\"207\" y=\"178\" text-anchor=\"middle\" class=\"lbl\">B</text><text x=\"236\" y=\"106\" text-anchor=\"middle\" style=\"font-size:18px;fill:var(--fg-3)\">&times;</text><rect class=\"hl\" x=\"254\" y=\"89\" width=\"120\" height=\"22\" rx=\"5\"/><text x=\"314\" y=\"126\" text-anchor=\"middle\" class=\"lbl\">A</text><text x=\"395\" y=\"80\" text-anchor=\"start\" class=\"sub\">Adapter: two thin matrices</text><text x=\"395\" y=\"98\" text-anchor=\"start\" class=\"sub\">(rank r), trained only.</text><text x=\"395\" y=\"122\" text-anchor=\"start\" class=\"sub\">Often about 1% of the</text><text x=\"395\" y=\"140\" text-anchor=\"start\" class=\"sub\">parameters, or less.</text><text x=\"280\" y=\"208\" text-anchor=\"middle\" class=\"sub\">QLoRA also stores the frozen W in 4-bit, so it fits on a single GPU.</text></svg>", "grp": "u", "short": "Freeze the model; train small add-on matrices."}, {"k": "qlora", "grp": "u", "signal": "Add-on + 4-bit base", "name": "QLoRA", "effort": "Low", "short": "LoRA on a 4-bit base: lowest memory.", "what": "LoRA on top of a base model stored in 4-bit precision. The frozen base takes much less memory, while the small adapter is trained in higher precision.", "data": "Whatever the paired method needs.", "use": "One modest GPU, or a model that would not otherwise fit. Quantizing the base costs a little precision for a lot of memory.", "watch": "Slight quality loss from the rounding, and training can be a little slower per step than plain LoRA.", "svg": "<svg class=\"dg\" viewBox=\"0 0 560 215\" role=\"img\" aria-label=\"A frozen 4-bit base model plus a trainable 16-bit LoRA adapter produce the output. Only the adapter receives updates.\"><defs><marker id=\"ahm\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M1 1l8 4-8 4\" fill=\"none\" stroke=\"var(--fg-3)\" stroke-width=\"1.8\"/></marker></defs><rect class=\"box\" x=\"10\" y=\"44\" width=\"170\" height=\"84\" rx=\"10\" style=\"\"/><text x=\"95.0\" y=\"84.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Base model</text><text x=\"95.0\" y=\"100.0\" text-anchor=\"middle\" class=\"sub\">stored in 4-bit, frozen</text><text x=\"198\" y=\"92\" text-anchor=\"middle\" style=\"font-size:22px;fill:var(--fg-3)\">+</text><rect class=\"hl\" x=\"215\" y=\"44\" width=\"160\" height=\"84\" rx=\"10\" style=\"\"/><text x=\"295.0\" y=\"84.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">LoRA adapter</text><text x=\"295.0\" y=\"100.0\" text-anchor=\"middle\" class=\"sub\">kept in higher precision</text><text x=\"392\" y=\"92\" text-anchor=\"middle\" style=\"font-size:22px;fill:var(--fg-3)\">=</text><rect class=\"box\" x=\"410\" y=\"44\" width=\"140\" height=\"84\" rx=\"10\" style=\"\"/><text x=\"480.0\" y=\"84.0\" text-anchor=\"middle\" class=\"tt\" style=\"font-size:13px\">Output</text><text x=\"480.0\" y=\"100.0\" text-anchor=\"middle\" class=\"sub\">same as a tuned model</text><text x=\"95\" y=\"150\" text-anchor=\"middle\" class=\"lbl\">no updates</text><text x=\"295\" y=\"150\" text-anchor=\"middle\" class=\"lbl\" style=\"fill:var(--c2)\">updated by training</text><text x=\"280\" y=\"184\" text-anchor=\"middle\" class=\"sub\">Compared with LoRA on a 16-bit base, the frozen part takes far less memory.</text><text x=\"280\" y=\"202\" text-anchor=\"middle\" class=\"sub\">The adapter stays small either way.</text></svg>"}];
+const TRYD=[{"name": "RAG", "text": "Retrieve relevant documents at question time and place them in the prompt, with citations. Knowledge stays current and updates without retraining.", "move": "Retrieval quality sets the ceiling, or the model still ignores the retrieved text or formats the answer wrong.", "ft": "Domain pretraining", "fk": "pretrain"}, {"name": "Prompt + few-shot", "text": "Write the task, the format and a few worked examples into the prompt. There is no training, and it is quick to iterate.", "move": "Outputs still drift on a measurable share of cases, or the prompt becomes too long and costly per call.", "ft": "SFT + LoRA / QLoRA", "fk": "sft"}, {"name": "Prompt guidelines", "text": "Spell out the preferred tone and safety rules, add examples of good and bad answers, and use an LLM judge to check outputs.", "move": "The judge and examples agree on what is good, but the model still misses it often.", "ft": "DPO / ORPO", "fk": "dpo"}, {"name": "Best-of-N + judge", "text": "Generate several candidates, score each with a judge or rule, and keep the best. It costs more at inference and nothing at training time.", "move": "The extra inference cost or latency is too high, or even the best candidate is often wrong.", "ft": "PPO / RLHF", "fk": "ppo"}, {"name": "Reasoning model", "text": "Use a model that thinks before answering and checks its own work. It often solves math, code and logic problems without any tuning.", "move": "Tasks need a domain skill that the model does not reach, even with room to think.", "ft": "GRPO / RLVR", "fk": "grpo"}, {"name": "Tools, MCP, skills", "text": "Give the agent functions to call (APIs, databases, MCP servers) and written skills to follow. It does things live instead of guessing.", "move": "The model keeps choosing the wrong tool or producing invalid calls even with clear tool descriptions.", "ft": "Tool-call SFT", "fk": "tool"}];
+function renderMethod(k){
+  const m=METHODS.find(x=>x.k===k)||METHODS[1];
+  document.querySelectorAll('#msel .mchip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===m.k));
+  $('#mp').innerHTML=`<div class="row between"><h3 style="font-size:18px">${m.name}</h3><span class="tag">Effort: ${m.effort}</span></div>
+  <div class="mp-grid"><dl class="mdl">
+    <div><dt>What it does</dt><dd>${m.what}</dd></div>
+    <div><dt>Training data</dt><dd>${m.data}</dd></div>
+    <div><dt>Use when</dt><dd>${m.use}</dd></div>
+    <div><dt>Watch out</dt><dd>${m.watch}</dd></div>
+  </dl><div class="mp-fig">${m.svg}</div></div>`;
+}
+const chipHtml=m=>`<button class="mchip" data-k="${m.k}" aria-pressed="false"><small>${m.signal}</small><b>${m.name}</b></button>`;
+$('#msel').innerHTML=`<div class="mgrp"><div class="eyebrow">Training signal: what it learns from</div><div class="msel">${METHODS.filter(m=>m.grp==='s').map(chipHtml).join('')}</div></div><div class="mgrp"><div class="eyebrow">Weight update: how much is trained</div><div class="msel">${METHODS.filter(m=>m.grp==='u').map(chipHtml).join('')}</div></div>`;
+$('#msel').addEventListener('click',e=>{const b=e.target.closest('.mchip');if(b)renderMethod(b.dataset.k)});
+renderMethod('sft');
+function openMethod(k){renderMethod(k);showTab('methods')}
+
+
+/* ---------- recipe picker ---------- */
+const $$=s=>[...document.querySelectorAll(s)];
+const RQ1=[['sft','Ideal answers (input and output pairs)'],['dpo','Better-vs-worse answer pairs'],['grpo','An automatic checker (tests, answer key)'],['ppo','Human rankings, with a reward model'],['pretrain','Lots of raw domain text, no labels'],['tool','Examples of correct tool calls']];
+const RQ2=[['full','Plenty (several or large GPUs)'],['lora','One decent GPU'],['qlora','One small GPU, or a big model']];
+const RNOTE={sft:'This is the usual starting point. If you later want preferences or reasoning on top, you can add a second stage.',
+ dpo:'DPO usually runs after an SFT stage, so the model already follows the format. ORPO combines both into one stage.',
+ grpo:'GRPO typically starts from a model that already follows instructions. It only works if you can check answers cheaply and reliably.',
+ ppo:'Heavy: it needs a trained reward model and several models in memory. Most teams reach for DPO or GRPO first.',
+ pretrain:'Check that RAG would not solve it first. Continued pretraining is expensive and does not reliably add facts.',
+ tool:'Only after better tool descriptions and prompts still leave the model picking the wrong tool or breaking the schema.'};
+let rcA='sft', rcB='qlora';
+const mget=k=>METHODS.find(m=>m.k===k);
+$('#rq1').innerHTML=RQ1.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
+$('#rq2').innerHTML=RQ2.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="false">${l}</button>`).join('');
+function renderRecipe(){
+  $$('#rq1 .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===rcA));
+  $$('#rq2 .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===rcB));
+  const a=mget(rcA), b=mget(rcB);
+  const card=(lab,m)=>`<div class="k">${lab}</div><h3>${m.name}</h3><p class="small muted" style="margin:0">${m.short}</p><div class="row"><button class="btn sm" data-open="${m.k}">Read the details &rarr;</button></div>`;
+  $('#rc1').innerHTML=card('Training signal',a); $('#rc2').innerHTML=card('Weight update',b);
+  const extra=rcB==='full'?' LoRA is still a cheaper option if you do not need every weight to move.':'';
+  $('#rnote').innerHTML=`<b style="color:var(--fg)">Your recipe: ${a.name} + ${b.name}.</b> ${RNOTE[rcA]}${extra}`;
+}
+$('#rq1').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){rcA=c.dataset.k;renderRecipe()}});
+$('#rq2').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){rcB=c.dataset.k;renderRecipe()}});
+$('#recipe').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){renderMethod(b.dataset.open);$('#mth').scrollIntoView({behavior:'smooth',block:'start'})}});
+renderRecipe();
+
+/* ---------- chart panel ---------- */
+function mxShow(i,kind){
+  document.querySelectorAll('.mb.try,.mb.ft').forEach(b=>b.classList.toggle('sel',+b.dataset.i===i&&b.dataset.k===kind));
+  const d=TRYD[i], p=$('#mxPanel');
+  if(kind==='try'){
+    p.style.setProperty('--rc','var(--c4)');
+    p.innerHTML=`<div class="eyebrow">Try first &middot; no training</div><h3>${d.name}</h3><p>${d.text}</p><p><b>Move on when:</b> ${d.move}</p>`;
+  }else{
+    const m=METHODS.find(x=>x.k===d.fk);
+    p.style.setProperty('--rc','var(--c2)');
+    p.innerHTML=`<div class="eyebrow">Then fine-tune with</div><h3>${d.ft}</h3><p>${m.what}</p><p><b>Use when:</b> ${m.use}</p><div class="row"><button class="btn primary sm" id="mxOpen">See how it works &rarr;</button></div>`;
+    $('#mxOpen').onclick=()=>openMethod(d.fk);
+  }
+}
+document.querySelectorAll('.mb.try,.mb.ft').forEach(b=>b.onclick=()=>mxShow(+b.dataset.i,b.dataset.k));
+mxShow(1,'try');
+
+/* ---------- why v2 ---------- */
+(function(){
+  const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+'M':Math.round(n/1e3)+'k';
+  const A=900,B=150,MAX=100000*A;
+  function upd(){
+    const r=+$('#reqs').value;
+    $('#reqsV').textContent=r.toLocaleString();
+    $('#cb1').style.width=(r*A/MAX*100)+'%'; $('#cb2').style.width=(r*B/MAX*100)+'%';
+    $('#cv1').textContent=fmt(r*A); $('#cv2').textContent=fmt(r*B);
+    $('#costNote').textContent=`At ${r.toLocaleString()} requests a day, that's about ${Math.round((1-B/A)*100)}% fewer prompt tokens, plus faster replies.`;
+  }
+  $('#reqs').addEventListener('input',upd);upd();
+  const Q=[
+    ['Quote today\u2019s stock price','k','Prices change constantly. Weights are fixed at training time, so fetch the value live.'],
+    ['Always reply in our brand\u2019s friendly tone','b','Tone is a habit. Examples of your voice teach it well.'],
+    ['Know the text of our 2026 refund policy','k','Policies change. Retrieve the current version instead of baking it in.'],
+    ['Create a calendar event for the customer','a','This is something to do, not something to know or imitate. Give the agent a tool.'],
+    ['Always output valid JSON with fixed labels','b','A consistent format is exactly what training on examples fixes.'],
+    ['Grade essays using our review checklist','b','Applying a rubric the same way each time is learned behavior.'],
+    ['Remember a customer\u2019s last order','k','Private, per-customer data. Look it up with a tool, never train it in.']
+  ];
+  let i=0,score=0,done=false;
+  function show(){
+    done=false;
+    $('#qn').textContent=`Question ${i+1} of ${Q.length}`;
+    $('#qscore').textContent=`${score} correct`;
+    $('#qcard').textContent=Q[i][0];
+    $('#qfb').textContent='Is this knowledge or behavior?';
+    $('#qnext').hidden=true;
+    document.querySelectorAll('.qb').forEach(b=>{b.className='qb';b.disabled=false});
+  }
+  document.querySelectorAll('.qb').forEach(b=>b.onclick=()=>{
+    if(done)return;done=true;
+    const ok=b.dataset.a===Q[i][1];
+    if(ok)score++;
+    document.querySelectorAll('.qb').forEach(x=>{x.disabled=true;if(x.dataset.a===Q[i][1])x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');
+    $('#qfb').innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${Q[i][2]}`;
+    $('#qscore').textContent=`${score} correct`;
+    const nb=$('#qnext');nb.hidden=false;nb.textContent=i===Q.length-1?'See result':'Next \u2192';
+  });
+  $('#qnext').onclick=()=>{
+    if(i===Q.length-1){
+      $('#qcard').textContent=`You got ${score} of ${Q.length}.`;
+      $('#qfb').innerHTML='<b>Rule of thumb:</b> if the answer is a fact that can change, fetch it. If it\u2019s a repeatable way of responding, train it. The next tabs cover the training methods and how training works.';
+      document.querySelectorAll('.qb').forEach(b=>b.className='qb');
+      $('#qnext').textContent='Play again';$('#qnext').onclick=()=>{i=0;score=0;location.reload()};
+      return;
+    }
+    i++;show();
+  };
+  show();
+})();
+</script>
+</body>
+</html>

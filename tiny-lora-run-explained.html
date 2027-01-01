@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head><script>(function(w,i,g){w[g]=w[g]||[];if(typeof w[g].push=='function')w[g].push(i)})
+(window,'AW-16634577510','google_tags_first_party');</script><script async src="/lrvc/"></script>
+			<script>
+				window.dataLayer = window.dataLayer || [];
+				function gtag(){dataLayer.push(arguments);}
+				gtag('js', new Date());
+				
+			</script>
+			
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fine-tuning methods, step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --card:#ffffff; --muted:#f4f4f5; --muted-2:#ececef;
+  --border:#e4e4e7; --border-strong:#d4d4d8;
+  --fg:#09090b; --fg-2:#52525b; --fg-3:#8a8a93;
+  --primary:#18181b; --primary-fg:#fafafa;
+  --ring:#a1a1aa;
+  --chart:#4f46e5; --chart-2:#d97706; --good:#059669; --bad:#e11d48;
+  --pos:#4f46e5; --neg:#e11d48;
+  --c0:#e11d48; --c1:#2563eb; --c2:#7c3aed; --c3:#d97706; --c4:#059669; --c5:#0891b2;
+  --shadow:0 1px 2px rgba(9,9,11,.05), 0 1px 3px rgba(9,9,11,.04);
+  --radius:12px;
+  --mono:"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+    --border:#27272a; --border-strong:#3f3f46;
+    --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+    --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+    --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+    --pos:#818cf8; --neg:#fb7185;
+    --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --card:#111113; --muted:#18181b; --muted-2:#1f1f23;
+  --border:#27272a; --border-strong:#3f3f46;
+  --fg:#fafafa; --fg-2:#a1a1aa; --fg-3:#71717a;
+  --primary:#fafafa; --primary-fg:#09090b; --ring:#52525b;
+  --chart:#818cf8; --chart-2:#fbbf24; --good:#34d399; --bad:#fb7185;
+  --pos:#818cf8; --neg:#fb7185;
+  --c0:#fb7185; --c1:#60a5fa; --c2:#a78bfa; --c3:#fbbf24; --c4:#34d399; --c5:#22d3ee;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:20px;padding-block:28px 80px}
+h1,h2,h3{text-wrap:balance;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;line-height:1.1}
+h2{font-size:22px;font-weight:600}
+h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
+.lede{color:var(--fg-2);max-width:68ch;font-size:16px}
+.muted{color:var(--fg-2)} .small{font-size:13px} .xs{font-size:12px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}
+.hero{display:grid;gap:14px;padding-block:8px 20px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--fg-2);width:fit-content}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
+section{padding-top:44px;display:grid;gap:18px}
+.sec-head{display:grid;gap:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.lab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2,.lab{grid-template-columns:minmax(0,1fr)}}
+.stack{display:grid;gap:12px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.btn{font:inherit;font-size:13.5px;font-weight:500;border-radius:8px;padding:8px 14px;border:1px solid var(--border);background:var(--card);color:var(--fg);cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.primary:hover{opacity:.9}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--muted);border-radius:9px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--fg-2);padding:5px 12px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+.tag{font-size:11.5px;font-weight:500;border-radius:6px;padding:2px 8px;border:1px solid var(--border);background:var(--muted);color:var(--fg-2);width:fit-content;white-space:nowrap}
+.tag.live{background:color-mix(in oklab,var(--good) 14%,var(--card));color:var(--good);border-color:color-mix(in oklab,var(--good) 35%,var(--card))}
+.tag.bad{background:color-mix(in oklab,var(--bad) 12%,var(--card));color:var(--bad);border-color:color-mix(in oklab,var(--bad) 30%,var(--card))}
+.example{font-family:var(--mono);font-size:12.5px;background:var(--muted);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;color:var(--fg-2);line-height:1.6}
+input[type=range]{width:100%;accent-color:var(--chart)}
+
+/* section 1: the idea */
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch;gap:0}
+@media (max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}}
+.node{border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start;background:var(--card);border-top:3px solid var(--gc,var(--border-strong))}
+.node .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc,var(--fg-3))}
+.arrow{display:grid;place-items:center;color:var(--fg-3)}
+.arrow svg{width:36px;height:20px;overflow:visible}
+.arrow .flowline{stroke-dasharray:4 4;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-16}}
+@media (max-width:860px){.arrow{height:30px}.arrow svg{transform:rotate(90deg)}}
+.brain{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.brain i{aspect-ratio:1;border-radius:2px;background:var(--fg);display:block}
+.pair{font-family:var(--mono);font-size:11.5px;background:var(--muted);border-radius:6px;padding:6px 8px;color:var(--fg-2);display:grid;gap:2px}
+.pair b{color:var(--c4);font-weight:500}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:600px){.vs{grid-template-columns:minmax(0,1fr)}}
+.vs .card{display:grid;gap:10px;align-content:start}
+
+/* section 2: the loop */
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ph{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.55;transition:opacity .2s,border-color .2s,background .2s;border-top:3px solid var(--border-strong)}
+.ph b{font-size:13px}
+.ph span{font-size:12px;color:var(--fg-2)}
+.ph .n{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.ph.on{opacity:1;border-color:var(--chart);border-top-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+.ph.done{opacity:.85}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 48px;gap:10px;align-items:center;font-family:var(--mono);font-size:12.5px}
+.bar .track{height:18px;background:var(--muted);border-radius:5px;overflow:hidden;position:relative}
+.bar .fill{height:100%;background:var(--border-strong);border-radius:5px;transition:width .5s cubic-bezier(.3,.7,.2,1),background .3s}
+.bar.target .fill{background:var(--c4)}
+.bar.target .nm{color:var(--c4);font-weight:500}
+.bar .pv{text-align:right;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.bignum{font-size:38px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.explain{min-height:44px;color:var(--fg-2);font-size:14px}
+.explain b{color:var(--fg)}
+.meter{display:grid;gap:4px}
+
+/* section 3: lab */
+.wgrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;width:100%}
+.wgrid i{aspect-ratio:1;border-radius:2px;display:block;transition:background .15s,opacity .15s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--fg-3)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--lc)}
+.chartbox svg{width:100%;height:auto;display:block}
+.chartbox text{font-family:var(--mono);font-size:10px;fill:var(--fg-3)}
+.out{display:grid;gap:10px}
+.out .example{min-height:92px}
+.msg{font-size:13px;color:var(--fg-2);border-left:3px solid var(--border-strong);padding-left:12px}
+@media (prefers-reduced-motion:reduce){.arrow .flowline{animation:none}.bar .fill,.wgrid i{transition:none}}
+
+/* tabs */
+.tabs{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);margin-inline:-20px;padding:10px 20px;display:flex;gap:6px}
+.tabs button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--fg-2);padding:6px 12px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.tabs button:hover{background:var(--muted);color:var(--fg)}
+.tabs button[aria-selected="true"]{background:var(--primary);color:var(--primary-fg)}
+.tabs button span{font-family:var(--mono);font-size:11px;opacity:.65}
+/* why tab */
+.gap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:13px}
+.gap>div{padding:10px 12px;border-bottom:1px solid var(--border);min-width:0}
+.gap>div:nth-last-child(-n+3){border-bottom:0}
+.gap .h{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);background:var(--muted)}
+.gap .bad{color:var(--fg-2);background:color-mix(in oklab,var(--bad) 5%,var(--card))}
+.gap .good{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;background:color-mix(in oklab,var(--good) 7%,var(--card))}
+.gap .x{color:var(--bad);font-weight:600;margin-right:4px}
+.gap .ok{color:var(--good);font-weight:600;margin-right:4px}
+@media (max-width:700px){.gap{grid-template-columns:minmax(0,1fr)}.gap>div:nth-last-child(-n+3){border-bottom:1px solid var(--border)}}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.needs{grid-template-columns:minmax(0,1fr)}}
+.need{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.need .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.need .ex{font-size:12.5px;background:var(--muted);border-radius:8px;padding:8px 10px;color:var(--fg-2)}
+.picker{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg-2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip:hover{border-color:var(--border-strong);color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.rec{display:grid;gap:8px;border-left:3px solid var(--rc,var(--primary));padding-left:16px}
+.rec .name{font-family:var(--mono);font-size:15px;font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;opacity:.5;transition:opacity .2s,border-color .2s,background .2s}
+.opt b{font-size:13px}.opt span{font-size:12px;color:var(--fg-2)}
+.opt.on{opacity:1;border-color:var(--chart);background:color-mix(in oklab,var(--chart) 7%,var(--card))}
+
+/* why v2 */
+.hire{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.hire{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.hire{grid-template-columns:minmax(0,1fr)}}
+.hc{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.hc .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in oklab,var(--gc) 13%,var(--card));color:var(--gc)}
+.hc .ic svg{width:20px;height:20px}
+.hc .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.hc.star{background:color-mix(in oklab,var(--c4) 6%,var(--card));border-color:color-mix(in oklab,var(--c4) 40%,var(--border))}
+.bubble{border-radius:12px;padding:10px 12px;font-size:13.5px;max-width:92%}
+.bubble.u{background:var(--primary);color:var(--primary-fg);justify-self:end;border-bottom-right-radius:3px}
+.bubble.a{background:var(--muted);color:var(--fg);border-bottom-left-radius:3px}
+.chat{display:grid;gap:8px;align-content:start}
+.chat .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.pains{grid-template-columns:minmax(0,1fr)}}
+.pain{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.pain b{font-size:13px}.pain span{font-size:12.5px;color:var(--fg-2)}
+.cost{display:grid;gap:10px}
+.cbar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:12.5px}
+.cbar .tr{height:22px;background:var(--muted);border-radius:6px;overflow:hidden}
+.cbar .fl{height:100%;border-radius:6px;transition:width .3s}
+.cbar .v{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.promptbox{display:grid;gap:4px}
+.seg2{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--muted)}
+.seg2 i{display:block;height:100%}
+.quiz{display:grid;gap:14px;justify-items:start}
+.qcard{font-size:18px;font-weight:600;letter-spacing:-.01em;border:1px dashed var(--border-strong);border-radius:12px;padding:18px 20px;width:100%;background:var(--muted)}
+.qbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
+@media (max-width:600px){.qbtns{grid-template-columns:minmax(0,1fr)}}
+.qb{font:inherit;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px;color:var(--fg)}
+.qb:hover{background:var(--muted)}
+.qb b{font-size:14px}.qb span{font-size:12.5px;color:var(--fg-2)}
+.qb.right{border-color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--card))}
+.qb.wrong{border-color:var(--bad);background:color-mix(in oklab,var(--bad) 8%,var(--card))}
+.qb:disabled{cursor:default}
+.fb{font-size:13.5px;color:var(--fg-2);min-height:42px}
+.fb b{color:var(--fg)}
+
+/* why v3 diagrams */
+.dg{width:100%;height:auto;display:block}
+.dg text{font-family:var(--sans);fill:var(--fg)}
+.dg .mono{font-family:var(--mono)}
+.dg .sub{fill:var(--fg-2);font-size:12px}
+.dg .tt{font-size:14px;font-weight:600}
+.dg .lbl{font-family:var(--mono);font-size:10.5px;fill:var(--fg-3);letter-spacing:.06em;text-transform:uppercase}
+.dg .box{fill:var(--card);stroke:var(--border-strong);stroke-width:1.5}
+.dg .ln{stroke:var(--fg-3);stroke-width:1.5;fill:none}
+.dg .flow{stroke:var(--fg-3);stroke-width:2;fill:none;stroke-dasharray:5 5;animation:dash 1s linear infinite}
+.dg .hl{fill:color-mix(in oklab,var(--c4) 8%,var(--card));stroke:var(--c4);stroke-width:2}
+@media (prefers-reduced-motion:reduce){.dg .flow{animation:none}}
+
+/* ===== practical example page ===== */
+a{color:var(--fg)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start}
+.tile .v{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.tile .l{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.tile .s{font-size:12px;color:var(--fg-2)}
+.term{border-bottom:1.5px dotted var(--fg-3);cursor:help;color:inherit}
+.term:hover,.term:focus{border-bottom-color:var(--c2);background:color-mix(in oklab,var(--c2) 9%,transparent);outline:none}
+.tip{position:fixed;z-index:60;max-width:300px;background:var(--primary);color:var(--primary-fg);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;gap:3px;pointer-events:none}
+.tip b{font-size:11.5px;font-family:var(--mono);letter-spacing:.04em}
+.nb{font-family:var(--mono);font-size:11px;color:var(--fg-3);border:1px solid var(--border);border-radius:6px;padding:1px 7px;width:fit-content;background:var(--muted)}
+.row .nb{margin-left:2px}
+.pre{font-family:var(--mono);font-size:12px;line-height:1.6;background:var(--muted);border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg-2);margin:0}
+.pre.masking .m{opacity:.4}
+.pre .sc{background:color-mix(in oklab,var(--c2) 18%,transparent);color:var(--fg);border-radius:4px;padding:1px 3px;font-weight:500}
+.pre:not(.masking) .sc{background:none;font-weight:400;color:inherit}
+input[type=text],.ta{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 11px;min-width:0;width:100%}
+input[type=text]:focus,.ta:focus{outline:2px solid var(--ring);outline-offset:1px}
+.ta{font-family:var(--mono);font-size:12.5px;resize:vertical}
+.pgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:860px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:480px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pchip{font:inherit;text-align:left;border:1px solid var(--border);border-left:4px solid var(--tc);background:var(--card);border-radius:8px;padding:7px 10px;cursor:pointer;display:grid;gap:1px;color:var(--fg);min-width:0}
+.pchip b{font-size:13px}.pchip small{font-family:var(--mono);font-size:10.5px;color:var(--fg-3)}
+.pchip:hover{background:var(--muted)}
+.pchip[aria-pressed="true"]{background:color-mix(in oklab,var(--tc) 10%,var(--card));border-color:var(--tc)}
+.doc{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:4px;font-size:13px;background:var(--card);align-content:start;min-width:0}
+.doc .id{font-family:var(--mono);font-size:11.5px;color:var(--fg-3);display:flex;justify-content:space-between;gap:8px}
+.hi-r{background:color-mix(in oklab,var(--c4) 20%,transparent);border-radius:3px;padding:0 2px}
+.hi-c{background:color-mix(in oklab,var(--c2) 18%,transparent);border-radius:3px;padding:0 2px}
+.hi-p{background:color-mix(in oklab,var(--c3) 20%,transparent);border-radius:3px;padding:0 2px}
+.step3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.step3{grid-template-columns:minmax(0,1fr)}}
+.col{border:1px solid var(--border);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start;min-width:0;background:var(--card)}
+.col h4{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500}
+.glossary{padding-top:36px}
+.glos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px}
+.glos div{font-size:13px;color:var(--fg-2)}
+.glos b{display:block;font-size:12.5px;color:var(--fg);font-family:var(--mono);font-weight:500}
+.shade{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.shade i{flex:1;display:block}
+.shade .smooth{flex:1;background:linear-gradient(to right,var(--card),var(--c2))}
+.blk{border:1px dashed var(--border-strong);border-radius:12px;padding:12px}
+.blkh{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);margin-bottom:8px}
+.blkrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media (max-width:600px){.blkrow{grid-template-columns:minmax(0,1fr)}}
+.blkbox{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:6px;background:var(--card);align-content:start}
+.blkbox span{font-size:12px;color:var(--fg-2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips i{font-style:normal;font-family:var(--mono);font-size:11.5px;border:1px solid var(--c2);color:var(--c2);background:color-mix(in oklab,var(--c2) 10%,var(--card));border-radius:6px;padding:2px 8px}
+.lrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.lrs{grid-template-columns:minmax(0,1fr)}}
+.lrp{border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--muted);display:grid;gap:4px}
+.lrp .t{font-size:12.5px;font-weight:600}
+.lrp .d{font-size:12px;color:var(--fg-2)}
+.sep{border:0;border-top:1px solid var(--border);margin:6px 0;width:100%}
+.acc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.accb{width:34px;height:34px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--fg-3);transition:background .15s}
+.accb.on{background:color-mix(in oklab,var(--c3) 30%,var(--card));border-color:var(--c3);color:var(--fg)}
+.accu{height:34px;padding:0 12px;border-radius:8px;border:1.5px solid var(--c2);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--c2);margin-left:6px;transition:background .15s}
+.accu.on{background:color-mix(in oklab,var(--c2) 22%,var(--card))}
+.steps81{display:grid;grid-template-columns:repeat(27,minmax(0,1fr));gap:3px}
+.steps81 i{aspect-ratio:1;border-radius:3px;background:color-mix(in oklab,var(--c2) 28%,var(--card));border:1px solid color-mix(in oklab,var(--c2) 45%,var(--card));display:block}
+.setlist{display:grid;gap:0}
+.setrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.7fr) minmax(0,2.2fr);gap:12px;padding:10px 4px;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+.setrow:last-child{border-bottom:0}
+.setrow .v{font-family:var(--mono);font-size:12.5px;color:var(--c2)}
+.setrow .m{color:var(--fg-2)}
+@media (max-width:700px){.setrow{grid-template-columns:minmax(0,1fr);gap:2px}}
+details.collapse{border:1px solid var(--border);border-radius:10px;background:var(--card)}
+details.collapse>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:10px;border-radius:10px}
+details.collapse>summary:hover{background:var(--muted)}
+details.collapse>summary::-webkit-details-marker{display:none}
+.chev{display:inline-block;transition:transform .15s;color:var(--fg-3);font-size:12px;width:12px}
+details[open]>summary .chev{transform:rotate(90deg)}
+details .inner{padding:4px 14px 14px;border-top:1px solid var(--border)}
+.sumtitle{font-weight:600;font-size:14px}
+.fl4{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);gap:0;align-items:stretch}
+@media (max-width:860px){.fl4,.fl4[style]{grid-template-columns:minmax(0,1fr)!important}.fl4 .ar{height:22px;transform:rotate(90deg)}}
+.fb4{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:2px;align-content:start;background:var(--card);min-width:0}
+.fb4 b{font-size:13.5px}.fb4 span{font-size:12px;color:var(--fg-2)}
+.fb4 .n{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.ar{display:grid;place-items:center;color:var(--fg-3);font-size:16px}
+.ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;color:var(--fg-2)}
+.ul b{color:var(--fg)}
+.vbox{border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:grid;gap:8px;background:var(--card)}
+.vbox .ctx{font-size:12px;color:var(--fg-3);font-family:var(--mono)}
+.vrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ba{display:grid;gap:4px}
+.ba .nm{font-size:13px;font-weight:600}
+.ba .nm span{font-weight:400;color:var(--fg-3);font-size:12px;margin-left:6px}
+.bar2{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:10px;align-items:center}
+.bar2 .tr{height:16px;background:var(--muted);border-radius:5px;overflow:hidden}
+.bar2 .fl{height:100%;border-radius:5px;min-width:2px;transition:width .4s}
+.bar2 .v{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.when .n{font-family:var(--mono);font-size:12px;color:var(--c2)}
+.rule{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.rule{grid-template-columns:minmax(0,1fr)}}
+.rule .card{display:grid;gap:8px;align-content:start;border-top:3px solid var(--gc)}
+.rule .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.when{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.when{grid-template-columns:minmax(0,1fr)}}
+.when .card{display:grid;gap:6px;align-content:start}
+.lrp{align-content:start}
+
+/* ===== methods explainer ===== */
+.fig{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;min-width:0}
+.fig svg{width:100%;height:auto;display:block}
+.fig text{font-family:var(--sans);font-size:12.5px;fill:var(--fg)}
+.fig text.s{fill:var(--fg-3);font-size:11px}
+.fig text.m{font-family:var(--mono);font-size:11px;fill:var(--fg-2)}
+.fig text.b{font-weight:600}
+.fig .bx{fill:var(--card);stroke:var(--border-strong);stroke-width:1.3}
+.fig .ln{stroke:var(--fg-3);stroke-width:1.4;fill:none}
+.fig .ah{fill:var(--fg-3)}
+.cap{font-size:12.5px;color:var(--fg-3);margin:8px 2px 0}
+.term{border-bottom:1.5px dotted var(--fg-3);cursor:help;color:inherit}
+.term:hover,.term:focus{border-bottom-color:var(--c2);background:color-mix(in oklab,var(--c2) 9%,transparent);outline:none}
+.tip{position:fixed;z-index:60;max-width:300px;background:var(--primary);color:var(--primary-fg);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25);display:grid;gap:3px;pointer-events:none}
+.tip b{font-size:11.5px;font-family:var(--mono);letter-spacing:.04em}
+.glossary{padding-top:36px}
+.glos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px}
+.glos div{font-size:13px;color:var(--fg-2)}
+.glos b{display:block;font-size:12.5px;color:var(--fg);font-family:var(--mono);font-weight:500}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+.mc{border:1px solid var(--border);border-top:3px solid var(--tc);border-radius:12px;background:var(--card);padding:14px;display:grid;gap:6px;align-content:start;min-width:0}
+.mc .k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--tc)}
+.mc b{font-size:15px}
+.mc span.d{font-size:13px;color:var(--fg-2)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.facts{grid-template-columns:minmax(0,1fr)}}
+.fact{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--muted);display:grid;gap:3px;align-content:start}
+.fact .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3)}
+.fact .v{font-size:13px;color:var(--fg)}
+.flow{display:flex;align-items:stretch;gap:0}
+.flow .st{flex:1 1 0;min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--card);display:grid;gap:3px;align-content:start}
+.flow .st b{font-size:13px}.flow .st span{font-size:12px;color:var(--fg-2)}
+.flow .st .n{font-family:var(--mono);font-size:10.5px;color:var(--fg-3)}
+.flow .ar{flex:0 0 24px;display:grid;place-items:center;color:var(--fg-3)}
+@media (max-width:860px){.flow{flex-direction:column}.flow .ar{flex:0 0 22px;transform:rotate(90deg)}}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:130px minmax(0,1fr) 100px;gap:10px;align-items:center;font-size:13px}
+.brow .tr{height:18px;background:var(--muted);border-radius:5px;overflow:hidden;display:flex}
+.brow .tr i{display:block;height:100%;transition:width .25s}
+.brow .v{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.brow{grid-template-columns:minmax(0,1fr) 60px}.brow .tr{grid-column:1/-1;order:3}}
+.ctl{display:grid;gap:6px}
+.ctl label{font-size:13px;color:var(--fg-2);display:flex;justify-content:space-between;gap:10px}
+.ctl label b{font-family:var(--mono);color:var(--fg);font-weight:500}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;border:1px solid var(--border-strong);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.ans{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.ans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.an{font:inherit;text-align:center;border:1px solid var(--border-strong);border-radius:10px;padding:10px 6px;background:var(--card);cursor:pointer;display:grid;gap:2px;color:var(--fg)}
+.an b{font-family:var(--mono);font-size:15px;font-weight:500}.an small{font-size:11px;color:var(--fg-3)}
+.an.ok{border-color:var(--good);background:color-mix(in oklab,var(--good) 10%,var(--card))}
+.an.ok small{color:var(--good)}
+.adv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:center;height:130px;position:relative}
+@media (max-width:700px){.adv{grid-template-columns:repeat(3,minmax(0,1fr));height:auto;row-gap:12px}}
+.advc{height:100%;display:grid;grid-template-rows:1fr 1fr;justify-items:center;position:relative}
+.advc .up,.advc .dn{width:60%;max-width:46px;display:flex}
+.advc .up{align-items:flex-end}.advc .dn{align-items:flex-start}
+.advc i{display:block;width:100%;border-radius:4px;transition:height .2s}
+.advc .z{position:absolute;left:-4px;right:-4px;top:50%;border-top:1px dashed var(--border-strong)}
+.advc em{position:absolute;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--fg-2);left:0;right:0;text-align:center}
+.pick{display:grid;gap:8px}
+.chip{font:inherit;text-align:left;border:1px solid var(--border-strong);border-radius:10px;background:var(--card);padding:10px 12px;cursor:pointer;color:var(--fg);font-size:13.5px}
+.chip:hover{background:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--tc);background:color-mix(in oklab,var(--tc) 10%,var(--card))}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--tc);border-radius:10px;padding:12px 14px;background:var(--card);display:grid;gap:4px}
+.verdict b{font-size:15px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.tbl th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500}
+.tbl td:first-child{color:var(--fg-3);font-family:var(--mono);font-size:12px;white-space:nowrap}
+.tblw{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.tblw .tbl{min-width:560px}
+.stack{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.stack i{display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:11px;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--fg-2);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--lc);margin-right:6px;vertical-align:-1px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw i{width:100%}
+.qlv{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;height:22px}
+.qlv i{display:block;border-radius:2px;background:var(--muted-2)}
+.qlv i.on{background:var(--c2)}
+.note{border:1px solid var(--border);background:var(--muted);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--fg-2)}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;white-space:nowrap}
+.fig svg{max-width:100%}
+.seg{background:none;padding:0;border:0;gap:6px;display:flex}.stack{gap:0;padding:0;background:none}.stack i{flex:none}.bars{margin-top:4px}
+
+/* ===== deep-dive additions ===== */
+.eq{font-family:var(--mono);font-size:13.5px;line-height:1.7;background:var(--muted);border-radius:10px;padding:12px 14px;overflow-x:auto;color:var(--fg);white-space:pre-wrap}
+.eq .a{color:var(--c1);font-weight:600}.eq .b{color:var(--c3);font-weight:600}.eq .c{color:var(--c4);font-weight:600}.eq .d{color:var(--c2);font-weight:600}.eq .e{color:var(--c0);font-weight:600}
+.key{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-2)}
+.key b{font-family:var(--mono);font-weight:600}
+.lab-badge{display:inline-flex;gap:6px;align-items:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--c4);color:var(--c4);border-radius:6px;padding:1px 8px;width:fit-content}
+.lab-badge.calc{border-color:var(--c1);color:var(--c1)}
+.lab-badge.nb{border-color:var(--c3);color:var(--c3)}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font-family:var(--sans);font-size:11px;fill:var(--fg-3)}
+.chart .lg{font-size:11.5px;fill:var(--fg-2)}
+.chart .ax{stroke:var(--border-strong);stroke-width:1}
+.chart .gr{stroke:var(--border);stroke-width:1;stroke-dasharray:3 3}
+.hm{display:grid;gap:6px;justify-items:start}
+.hm canvas{width:100%;max-width:260px;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--border);border-radius:8px;background:var(--muted)}
+.hm .cp{font-size:12px;color:var(--fg-2)}
+.hmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.hmgrid{grid-template-columns:minmax(0,1fr)}}
+.hmgrid.g4c{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.hmgrid.g4c{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qa{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 12px;font-size:13px;align-items:start}
+.qa b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500;padding-top:2px}
+@media (max-width:600px){.qa{grid-template-columns:minmax(0,1fr)}}
+.sect-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dist{display:grid;gap:3px}
+.dist .dr{display:grid;grid-template-columns:62px minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:12px}
+.dist .dr .tr{height:12px;background:var(--muted);border-radius:4px;position:relative;overflow:hidden}
+.dist .dr .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.dist .dr .tr i.b{background:var(--fg-3);opacity:.45;height:50%}
+.dist .dr .tr i.a{background:var(--c2);height:50%;top:50%}
+.dist .dr span.n{font-family:var(--mono);font-size:11.5px}
+.dist .dr span.v{font-family:var(--mono);font-size:11px;text-align:right;color:var(--fg-2)}
+.dist .tgt{font-weight:600}
+.mt{width:100%;border-collapse:collapse;font-size:12.5px}
+.mt th,.mt td{padding:8px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.mt th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500}
+.mt td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt td:first-child{font-family:var(--mono);font-size:12px;color:var(--fg-3);white-space:nowrap}
+.mtw{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.mtw .mt{min-width:560px}
+.stage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:stretch}
+.nfl{position:relative;height:72px;margin:8px 4px 22px}
+.nfl .ln{position:absolute;left:0;right:0;top:20px;height:2px;background:var(--border-strong)}
+.nfl .tk{position:absolute;top:10px;width:2px;height:22px;background:var(--c2);transform:translateX(-1px)}
+.nfl .tk span{position:absolute;top:26px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9.5px;color:var(--fg-3);white-space:nowrap}
+.nfl .wt{position:absolute;top:2px;width:10px;height:10px;border-radius:50%;background:var(--c3);transform:translateX(-5px)}
+.nfl .sn{position:absolute;top:2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--c4);background:var(--card);transform:translateX(-5px) translateY(50px)}
+.mod{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.mod{grid-template-columns:minmax(0,1fr)}}
+.modbox{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--card);display:grid;gap:8px}
+.modbox h4{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);font-weight:500}
+.mrow{display:grid;grid-template-columns:90px minmax(0,1fr) 92px;gap:8px;font-size:12.5px;align-items:center}
+.mrow .tr{height:12px;background:var(--muted);border-radius:4px;overflow:hidden}
+.mrow .tr i{display:block;height:100%;background:var(--c3);border-radius:4px}
+.mrow .dm{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+.mrow .pp{font-family:var(--mono);font-size:11.5px;text-align:right}
+@media (max-width:520px){.mrow{grid-template-columns:70px minmax(0,1fr) 78px}}
+.stp{display:flex;gap:4px;flex-wrap:wrap}
+.stp button{font:inherit;font-size:12.5px;border:1px solid var(--border-strong);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 11px;cursor:pointer}
+.stp button[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.warn{border:1px solid var(--c3);background:color-mix(in oklab,var(--c3) 9%,var(--card));border-radius:10px;padding:10px 12px;font-size:13px;color:var(--fg-2)}
+.warn b{color:var(--fg)}
+.tabs button{padding-inline:12px}
+.dist .dr span.v{white-space:nowrap}
+.qa b{text-transform:none;letter-spacing:0;font-size:12px;color:var(--fg-2)}
+.chart{max-width:680px}
+.tks{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--mono);font-size:12px}
+.tk{border-radius:6px;padding:3px 7px;border:1px solid var(--border);white-space:pre}
+.tk.p{background:var(--muted);color:var(--fg-3)}
+.tk.a{background:color-mix(in oklab,var(--good) 14%,var(--card));border-color:var(--good);color:var(--fg)}
+.bax{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bax>div{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:3px;background:var(--card)}
+.bax span{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-3)}
+.bax b{font-family:var(--mono);font-size:16px}.bax em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--fg-2)}
+.bax .ba2{border-color:var(--c4);background:color-mix(in oklab,var(--c4) 9%,var(--card))}
+.ba{display:grid;gap:6px}
+.ba-h{font-size:12.5px;font-weight:600;margin-bottom:4px}
+.realout pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12.5px;background:var(--muted);border-radius:8px;padding:10px 12px;max-height:240px;overflow:auto;color:var(--fg)}
+.loadbar{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;border:1px dashed var(--border-strong);border-radius:10px;padding:10px 12px;margin-top:14px;background:var(--card)}
+.loadbar.over{border-color:var(--c4);background:color-mix(in oklab,var(--c4) 8%,var(--card))}
+.loadbar button{font:inherit;font-size:13px;border:1px solid var(--border-strong);background:var(--primary);color:var(--primary-fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.loadbar .small{min-width:0;flex:1 1 260px}
+details.note summary{list-style:revert}
+.verdict + .mtw,.verdict + .grid2{margin-top:2px}
+@media (max-width:600px){.bax{grid-template-columns:minmax(0,1fr)}}
+section>*,.grid2>*{min-width:0}
+.tk{white-space:pre-wrap;word-break:break-word;max-width:100%}
+#plOut{display:grid;gap:12px;min-width:0}
+#plOut .mtw{max-width:100%}
+.mats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.mx{border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;background:var(--muted);display:grid;gap:3px;color:var(--fg-3);font-size:11px}
+.mx b{font-family:var(--mono);font-size:11.5px;color:var(--fg-2);word-break:break-all}
+.mx.on{background:color-mix(in oklab,var(--c4) 13%,var(--card));border-color:var(--c4);color:var(--fg)}
+.mx em{font-style:normal;font-family:var(--mono);color:var(--c4);font-weight:600}
+@media (max-width:700px){.mats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+pre.ansbox{margin:0 0 6px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12.5px;background:var(--muted);border-radius:8px;padding:10px 12px;color:var(--fg);min-height:44px}
+pre.ansbox.a{background:color-mix(in oklab,var(--c4) 9%,var(--card));border:1px solid var(--c4)}
+.simple{display:block;border-left:3px solid var(--c4);background:color-mix(in oklab,var(--c4) 7%,var(--card));border-radius:0 8px 8px 0;padding:8px 12px;margin:8px 0;font-size:13.5px;line-height:1.55;color:var(--fg-2)}
+.simple>b:first-child{display:block;color:var(--c4);font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px;font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.fl{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--muted);font-size:12.5px;line-height:1.5;color:var(--fg-2)}
+.fl>b:first-child{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--c4);color:#fff;font:600 11px var(--mono);margin-bottom:5px}
+.mbar{display:grid;grid-template-columns:150px minmax(0,1fr) 78px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.mbar i{display:block;height:16px;border-radius:4px;background:var(--c4)}
+@media (max-width:560px){.mbar{grid-template-columns:90px minmax(0,1fr) 62px}}
+.res-sec{margin-top:14px;display:grid;gap:12px}
+.mt td,.mt th{vertical-align:top}
+.tabs button span{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <span class="badge"><span class="dot"></span> Worked example &middot; a real run</span>
+  <h1>One small fine-tune, step by step</h1>
+  <p class="lede">Qwen3-0.6B was fine-tuned to answer in one short line, like <code>Answer: Rome</code>, using 16 examples and LoRA. This page follows that run: how training works, what an adapter is, how the weights changed, and how the output changed. The numbers come from the notebook run in Colab (<code>tiny_sft_lora_qwen3_outputs.ipynb</code>).</p>
+  <div class="g3" style="margin-top:12px">
+    <div class="mc" style="--tc:var(--c4)"><span class="lab-badge">Measured</span><b>From your run</b><span class="d">Printed by the notebook: loss values, answers, weight sizes, trainable counts. Marked as &ldquo;from your run&rdquo;.</span></div>
+    <div class="mc" style="--tc:var(--c1)"><span class="lab-badge calc">Calculated</span><b>Arithmetic on those numbers</b><span class="d">For example, adapter size from the layer shapes. Each one is checked against a printed value.</span></div>
+    <div class="mc" style="--tc:var(--c2)"><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Illustration</span><b>Drawn to explain</b><span class="d">Not from the run. Always labelled as such.</span></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-run" aria-selected="true" data-tab="run"><span>1</span>The run</button>
+  <button role="tab" id="t-train" aria-selected="false" data-tab="train"><span>2</span>Training</button>
+  <button role="tab" id="t-adapt" aria-selected="false" data-tab="adapt"><span>3</span>Adapters</button>
+  <button role="tab" id="t-w" aria-selected="false" data-tab="w"><span>4</span>Weights</button>
+  <button role="tab" id="t-out" aria-selected="false" data-tab="out"><span>5</span>Output</button>
+  <button role="tab" id="t-dpo" aria-selected="false" data-tab="dpo"><span>6</span>DPO</button>
+  <button role="tab" id="t-grpo" aria-selected="false" data-tab="grpo"><span>7</span>GRPO</button>
+  <button role="tab" id="t-ppo" aria-selected="false" data-tab="ppo"><span>8</span>PPO</button>
+  <button role="tab" id="t-qlora" aria-selected="false" data-tab="qlora"><span>9</span>QLoRA</button>
+  <button role="tab" id="t-full" aria-selected="false" data-tab="full"><span>10</span>Full</button>
+  <button role="tab" id="t-cmp" aria-selected="false" data-tab="cmp"><span>11</span>Compare</button>
+</nav>
+
+<!-- ===================== 1 THE RUN ===================== -->
+<div id="tab-run" role="tabpanel">
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; Setup</div>
+  <h2>What was trained, and on what</h2>
+  <div class="simple"><b>In simple words</b>The model already knows a lot but answers in long sentences. We show it 16 examples of short answers so it picks up that habit. We do not rebuild the model: we add a tiny piece that holds the correction.</div>
+  <p class="muted">Fine-tuning takes a model that already works and adjusts it a little, using examples of the behaviour you want. Here the behaviour is a format: answer in one short line starting with <code>Answer:</code>. The prompt never asks for this. The model has to learn it from the examples.</p></div>
+  <div class="facts">
+    <div class="fact"><span class="l">Model</span><span class="v">Qwen3-0.6B, 596,049,920 weights</span></div>
+    <div class="fact"><span class="l">Training signal</span><span class="v">SFT: show a question and the exact answer wanted</span></div>
+    <div class="fact"><span class="l">Weight update</span><span class="v">LoRA, rank 8, on <code>q_proj</code> and <code>v_proj</code></span></div>
+    <div class="fact"><span class="l">Data and time</span><span class="v">16 examples, 20 steps, 7 seconds on a Colab GPU</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="eyebrow">02 &middot; One training example</div>
+  <h2>The model is trained to predict the answer, token by token</h2>
+  <div class="simple"><b>In simple words</b>The model reads the question and then has to guess the answer one small piece at a time. We only mark its guesses on the answer, not on the question, because the question is given to it.</div>
+  <p class="muted">A <span class="term" data-t="token" tabindex="0">token</span> is a piece of text, a word or part of one. The model reads the question, then must predict the answer one token at a time. The loss (the error) is computed <b>only on the answer tokens</b>. The question is shown to the model but masked out of the loss.</p></div>
+  <div class="card">
+    <div class="tks" aria-label="Question tokens then answer tokens">
+      <span class="tk p">&lt;|im_start|&gt;user</span><span class="tk p">What is the capital of France?</span><span class="tk p">&lt;|im_end|&gt;</span><span class="tk p">&lt;|im_start|&gt;assistant</span><span class="tk p">&lt;think&gt;&lt;/think&gt;</span>
+      <span class="tk a">Answer</span><span class="tk a">:</span><span class="tk a"> Paris</span><span class="tk a">&lt;|im_end|&gt;</span>
+    </div>
+    <div class="key"><span><b style="color:var(--fg-3)">▬</b> question side: read, not scored</span><span><b style="color:var(--good)">▬</b> answer side: scored. The final <code>&lt;|im_end|&gt;</code> teaches the model where to stop.</span></div>
+    <p class="small muted" style="margin:0">The token split is illustrative. The real tokenizer may cut the text differently, and the <code>&lt;think&gt;&lt;/think&gt;</code> part is an empty block that tells Qwen3 not to reason out loud.</p>
+  </div>
+  <details class="note"><summary style="cursor:pointer"><b>All 16 training examples and the 8 test questions</b></summary>
+    <div class="grid2" style="margin-top:10px;align-items:start"><div><b class="small">Training (the model sees these)</b><div id="rTrain" class="small" style="display:grid;gap:3px;margin-top:6px"></div></div>
+    <div><b class="small">Test (never seen in training)</b><div id="rTest" class="small" style="display:grid;gap:3px;margin-top:6px"></div></div></div></details>
+</section>
+
+<section>
+  <div class="sec-head"><div class="eyebrow">03 &middot; The result in one line</div>
+  <h2>Same question, before and after</h2>
+  <div class="simple"><b>In simple words</b>The same question asked before and after training. Look at the shape of the answer: a sentence became a short line.</div></div>
+  <div class="card"><div class="small muted"><b>Question:</b> What is the capital of Italy?</div>
+    <div class="bax"><div class="bb"><span>Base model</span><b style="font-size:14px;font-family:var(--sans);font-weight:500">The capital of Italy is Rome.</b></div><div class="ba2"><span>After training</span><b style="font-size:14px">Answer: Rome</b></div></div>
+    <p class="small muted" style="margin:0">Italy was not in the training data. The model learned the format, not these 16 answers. The next four tabs show how.</p></div>
+</section>
+</div>
+
+<!-- ===================== 2 TRAINING ===================== -->
+<div id="tab-train" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The loop</div>
+  <h2>Training repeats the same five steps</h2>
+  <div class="simple"><b>In simple words</b>Show a few examples. See how wrong the model is. Work out which numbers to nudge to be less wrong. Nudge them a little. Repeat.</div>
+  <p class="muted">In this run the loop ran 20 times. Each pass used 4 of the 16 examples (a <span class="term" data-t="batch" tabindex="0">batch</span>), so the whole dataset was seen 5 times.</p></div>
+  <div class="card"><div class="flow">
+    <div class="st"><span class="n">1</span><b>Forward pass</b><span>The model reads the 4 questions and gives a probability for every possible next token.</span></div><div class="ar">&rarr;</div>
+    <div class="st"><span class="n">2</span><b>Loss</b><span>How unlikely did the model find the correct answer tokens? One number.</span></div><div class="ar">&rarr;</div>
+    <div class="st"><span class="n">3</span><b>Gradient</b><span>For each trainable weight: which direction lowers the loss.</span></div><div class="ar">&rarr;</div>
+    <div class="st"><span class="n">4</span><b>Update</b><span>Each trainable weight takes a small step (learning rate 0.0003).</span></div><div class="ar">&rarr;</div>
+    <div class="st"><span class="n">5</span><b>Repeat</b><span>Next batch, now with slightly better weights.</span></div>
+  </div></div>
+  <div class="eq"><span class="a">loss</span> = average of &minus;log( probability the model gave to each correct answer token )</div>
+  <p class="small muted">If the model gave every correct token probability 1, the loss would be 0. The less likely it finds the correct answer, the larger the loss.</p>
+</section>
+
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; What happened</div><span class="lab-badge">Measured</span><span class="lab-badge calc">Calculated</span></div>
+  <h2>The loss fell from 6.8 to 0.02 in 20 steps</h2>
+  <div class="simple"><b>In simple words</b>Loss is a score for how wrong the model is. Lower is better. It started high because the model did not expect to begin with &ldquo;Answer:&rdquo;, then dropped quickly once it learned the pattern.</div>
+  <p class="muted">The notebook printed the loss at step 1 and then every second step. The right-hand chart converts it into something easier to read: <code>exp(&minus;loss)</code> is the model&rsquo;s typical probability for each correct answer token (a geometric average over the batch).</p></div>
+  <div class="grid2" style="align-items:start">
+    <div class="card"><h3>Training loss</h3><div class="chart" id="cLoss"></div><div class="simple"><b>Reading this</b>The line is the error after each step. Down is better. The steep drop at the start means the model found the pattern quickly. The wobble later comes from small batches that differ from each other.</div></div>
+    <div class="card"><h3>Typical probability of a correct answer token</h3><div class="chart" id="cProb"></div><div class="simple"><b>Reading this</b>How likely the model thought the right next piece was, on average. Higher is better. It rises as the loss falls: these are two views of the same learning.</div></div>
+  </div>
+  <div class="card"><h3>Step through the run</h3>
+    <div class="ctl"><label>Step <b id="stV">1</b></label><input type="range" id="stS" min="0" max="10" step="1" value="0"></div>
+    <p class="small" id="stN" style="margin:0"></p></div>
+  <div class="note">Why was the starting loss so high? At step 1 the base model expects an answer like &ldquo;The capital of France is Paris.&rdquo; The token <code>Answer</code> is a surprise, so it gets a very low probability. Within about 8 steps the model has learned that the first token should be <code>Answer</code>, and the loss drops by an order of magnitude.</div>
+  <div class="note" style="margin-top:8px">The loss is noisy after step 10 (0.199, 0.052, 0.048, 0.205, 0.023). Each step uses a different batch of only 4 examples, so some batches are simply harder. The trend matters, not any single value.</div>
+</section>
+</div>
+
+<!-- ===================== 3 ADAPTERS ===================== -->
+<div id="tab-adapt" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>An adapter is a small add-on next to a frozen weight matrix</h2>
+  <div class="simple"><b>In simple words</b>Instead of editing a huge table of numbers, we leave it alone and add two thin tables beside it. Multiplying the two thin tables gives the correction. Two thin tables hold far fewer numbers than one big one.</div>
+  <p class="muted">A <span class="term" data-t="weights" tabindex="0">weight matrix</span> W is a large grid of numbers that turns an input vector x into an output. Instead of changing W, LoRA leaves it <b>frozen</b> and adds two thin matrices next to it, <b>A</b> and <b>B</b>. Only A and B are trained. Their product is a correction that is added to W&rsquo;s output.</p></div>
+  <div class="fig"><svg viewBox="0 0 760 282" role="img" aria-label="LoRA adapter beside a frozen weight matrix">
+    <text class="m" x="10" y="20">ONE ADAPTED MATRIX: q_proj in one layer (1,024 in, 2,048 out). Illustration of the real shapes.</text>
+    <rect class="bx" x="10" y="100" width="90" height="46" rx="8"/><text x="55" y="120" text-anchor="middle" class="b">x</text><text x="55" y="136" text-anchor="middle" class="s">input, 1,024</text>
+    <path class="ln" d="M100 123H125"/>
+    <rect x="150" y="40" width="230" height="52" rx="8" fill="var(--muted)" stroke="var(--border-strong)" stroke-width="1.3"/><text x="265" y="62" text-anchor="middle" class="b">W (frozen)</text><text x="265" y="80" text-anchor="middle" class="s">2,048 &times; 1,024 numbers</text>
+    <path class="ln" d="M100 123H125V68H150"/>
+    <rect x="150" y="150" width="100" height="56" rx="8" fill="color-mix(in oklab,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text x="200" y="174" text-anchor="middle" class="b">A (trained)</text><text x="200" y="192" text-anchor="middle" class="s">8 &times; 1,024</text>
+    <path class="ln" d="M250 178H280"/><path class="ah" d="M280 173l9 5-9 5z"/>
+    <rect x="290" y="150" width="100" height="56" rx="8" fill="color-mix(in oklab,var(--c4) 14%,var(--card))" stroke="var(--c4)" stroke-width="1.3"/><text x="340" y="174" text-anchor="middle" class="b">B (trained)</text><text x="340" y="192" text-anchor="middle" class="s">2,048 &times; 8</text>
+    <path class="ln" d="M100 123H125V178H150"/>
+    <path class="ln" d="M380 68H470V118"/><path class="ln" d="M390 178H470V132"/><text x="400" y="170" class="s">&times; (&alpha;/r) = 2</text>
+    <circle cx="470" cy="125" r="14" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.3"/><text x="470" y="130" text-anchor="middle" class="b">+</text>
+    <path class="ln" d="M484 125H540"/><path class="ah" d="M540 120l9 5-9 5z"/>
+    <rect class="bx" x="550" y="100" width="190" height="46" rx="8"/><text x="645" y="120" text-anchor="middle" class="b">output</text><text x="645" y="136" text-anchor="middle" class="s">W&middot;x + 2 &middot; B&middot;(A&middot;x)</text>
+    <text class="s" x="150" y="236">A shrinks the 1,024 inputs to 8 numbers. B expands those 8 back to 2,048. The middle size 8 is the <tspan class="b">rank</tspan>.</text>
+    <text class="s" x="150" y="254">W has 2,097,152 numbers and never changes. A and B have 8,192 + 16,384 = 24,576 (1.2% of W).</text><text class="s" x="150" y="270">Only A and B are trained.</text>
+  </svg></div>
+  <div class="card"><div class="qa">
+    <b>A starts random, B starts at 0</b><span>So the product B&middot;A is zero at the start, and the adapted model behaves exactly like the base model. Training then moves A and B away from there.</span>
+    <b>&alpha; and r</b><span>The correction is scaled by &alpha;/r. In this run &alpha; = 16 and r = 8, so the scale is 2.</span>
+    <b>&Delta;W</b><span>The change the adapter makes to the matrix is &Delta;W = (&alpha;/r) &middot; B &middot; A. It has the same shape as W but is built from only 8 &ldquo;directions&rdquo;, so its <span class="term" data-t="rank" tabindex="0">rank</span> is at most 8.</span>
+  </div></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; Where the adapters sit</div><span class="lab-badge calc">Calculated</span></div>
+  <h2>56 adapters: two per layer, 28 layers</h2>
+  <div class="simple"><b>In simple words</b>The adapters sit in the attention part of every layer, two per layer. A bigger rank means a bigger adapter, in direct proportion.</div>
+  <p class="muted">Each transformer layer has four attention matrices and three feed-forward matrices. This run adapted only <code>q_proj</code> (queries) and <code>v_proj</code> (values), the smallest choice.</p></div>
+  <div class="card"><div class="mats" id="mats"></div><div class="simple"><b>Reading this</b>Each box is one weight matrix inside a single layer. The highlighted ones carry an adapter; the others are untouched. The same happens in all 28 layers.</div>
+    <div class="key"><span><b style="color:var(--c4)">▬</b> adapted (A and B added)</span><span><b style="color:var(--fg-3)">▬</b> left alone</span></div></div>
+  <div class="card"><h3>How many numbers is that?</h3>
+    <div class="ctl"><label>Rank r <b id="rkV">8</b> <span class="muted">(this run used 8)</span></label><input type="range" id="rkS" min="1" max="64" step="1" value="8"></div>
+    <div class="mtw"><table class="mt" id="rkT"></table><div class="simple"><b>Reading this</b>For each adapted matrix, how many adapter numbers there are. Move the slider: the count grows in direct proportion to the rank.</div></div><p class="small muted" id="rkN" style="margin:0"></p></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="eyebrow">03 &middot; Switching the adapter on and off</div>
+  <h2>The adapter holds the whole change</h2>
+  <div class="simple"><b>In simple words</b>Switch the adapter off and the original model is back. So the file we save after training is only the small add-on.</div>
+  <p class="muted">The base model never changed, so removing the adapter gives back the original behaviour. Toggle it for the same question.</p></div>
+  <div class="card"><div class="stp" id="adTog" role="group" aria-label="Adapter"></div>
+    <div id="adQ" class="small muted"></div><div id="adA" style="display:grid;gap:6px"></div>
+    <p class="small muted" style="margin:0">&ldquo;Adapter off&rdquo; shows the answer printed before the adapter was attached, which is the base model. The notebook did not run the model with the adapter disabled after training, so that equivalence follows from how LoRA works and is not something this run tested. You can test it with <code>with model.disable_adapter():</code> and the same question.</p></div>
+  <div class="mc" style="--tc:var(--c1)"><span class="lab-badge calc">Calculated</span><b>The saved result is 4.6 MB</b><span class="d">1,146,880 adapter numbers &times; 4 bytes = 4.6 MB, matching the file the notebook saved (<code>adapter_model.safetensors</code>, 4.6 MB). The base model in 32-bit is about 2.4 GB (596,049,920 &times; 4 bytes), roughly 500 times larger.</span></div>
+</section>
+</div>
+
+<!-- ===================== 4 WEIGHTS ===================== -->
+<div id="tab-w" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">01 &middot; Counts</div><span class="lab-badge">Measured</span></div>
+  <h2>Only 0.19% of the weights were trained</h2>
+  <div class="simple"><b>In simple words</b>Out of about 596 million numbers in the model, only 1.1 million were allowed to change.</div></div>
+  <div class="card">
+    <div class="stack" style="height:30px"><i style="width:99.81%;background:color-mix(in oklab,var(--fg-3) 40%,var(--card));color:var(--fg)">596,049,920 frozen</i><i style="width:.19%;background:var(--c4);min-width:3px"></i></div>
+    <p class="small" style="margin:8px 0 0"><b>1,146,880</b> trainable (the adapters) out of <b>597,196,800</b> in total (the base model plus the adapters). The notebook printed <code>trainable: 1,146,880 of 597,196,800 weights (0.19%)</code>.</p></div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; How big is the change</div><span class="lab-badge">Measured</span></div>
+  <h2>&Delta;W is less than 1% the size of W</h2>
+  <div class="simple"><b>In simple words</b>&Delta;W is the correction the adapter adds. It is under 1% of the size of the original matrix, so the model was nudged, not rebuilt.</div>
+  <p class="muted">After training, the notebook computed &Delta;W for each of the 56 adapted matrices and printed a sample. &ldquo;Size&rdquo; is the matrix norm, a single number for how large all its entries are together. &ldquo;Directions for 90%&rdquo; is how many independent directions hold 90% of the change (an adapter of rank 8 can never exceed 8).</p></div>
+  <div class="mtw"><table class="mt" id="wT"></table></div>
+  <div class="grid2" style="margin-top:12px;align-items:start">
+    <div class="card"><h3>Change relative to the original matrix</h3><div id="wBars"></div><div class="simple"><b>Reading this</b>Each bar is one matrix: how large its change is compared with the matrix itself. Short bars mean small nudges.</div><p class="small muted" style="margin:0">Layers 0, 1 and 27 are the ones the notebook printed. The average over all 56 matrices was <b>0.81%</b>.</p></div>
+    <div class="card"><h3>What this means</h3>
+      <p class="small" style="margin:0">The model&rsquo;s behaviour changed completely (0% to 100% in the new format) while every adapted matrix moved by less than 1% of its size. Small, well-aimed changes across many matrices are enough to change which token the model prefers next.</p>
+      <p class="small muted" style="margin:0">On average 90% of &Delta;W fits in <b>3.5 directions</b> of the 8 allowed. The change needed here is simple (&ldquo;start with Answer: and keep it short&rdquo;), so it does not need all the room it was given.</p>
+      <p class="small muted" style="margin:0">The notebook also checked that the original weights were untouched: <code>requires no gradient: True</code> for layer 0&rsquo;s <code>q_proj</code>.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; What &ldquo;rank&rdquo; looks like</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Illustration</span></div>
+  <h2>A rank-r change is built from r simple patterns</h2>
+  <div class="simple"><b>In simple words</b>A rank-1 change is one simple pattern. Adding patterns lets the correction be more detailed. Rank 8 means up to 8 patterns.</div>
+  <p class="muted">This is a small made-up example (random numbers on a 24&times;24 grid), not the real &Delta;W, which was not saved in the notebook output. It shows why a low-rank matrix looks structured: each direction is one column pattern times one row pattern, and the matrix is the sum of r such products.</p></div>
+  <div class="card"><div class="ctl"><label>Rank <b id="rhV">1</b></label><input type="range" id="rhS" min="1" max="8" value="1"></div>
+    <div class="hmgrid g4c" id="rhG"></div><div class="simple"><b>Reading this</b>The first tiles are single simple patterns. The last tile is what you get when the patterns are added together.</div><p class="small muted" style="margin:0" id="rhN"></p></div>
+</section>
+</div>
+
+<!-- ===================== 5 OUTPUT ===================== -->
+<div id="tab-out" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">01 &middot; Scorecard</div><span class="lab-badge">Measured</span></div>
+  <h2>The format was learned. Accuracy dipped on one question.</h2>
+  <div class="simple"><b>In simple words</b>The scorecard compares before and after. The format went from never to always. One fact became wrong. With only six questions, one question is about 17 percentage points.</div></div>
+  <div class="facts">
+    <div class="fact"><span class="l">In the target format (6 fact questions)</span><span class="v"><b>0% &rarr; 100%</b></span></div>
+    <div class="fact"><span class="l">Correct (6 fact questions)</span><span class="v"><b>100% &rarr; 83%</b> (5 of 6)</span></div>
+    <div class="fact"><span class="l">Format on the 2 non-fact questions</span><span class="v">Also used <code>Answer:</code> (see below)</span></div>
+    <div class="fact"><span class="l">Training loss</span><span class="v">6.84 &rarr; 0.02</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div class="eyebrow">02 &middot; The same eight questions</div>
+  <h2>Base model and tuned model, side by side</h2>
+  <div class="simple"><b>In simple words</b>Pick a question to see both answers next to each other.</div>
+  <p class="muted">All eight questions were new to the model. The first six are facts with a known answer. The last two are not facts: they test whether the new style spreads to places it should not.</p></div>
+  <div class="stp" id="oSel" role="group" aria-label="Question"></div>
+  <div class="card" id="oCard"></div>
+  <details class="note"><summary style="cursor:pointer"><b>All eight in one table</b></summary><div class="mtw" style="margin-top:8px"><table class="mt" id="oT"></table></div></details>
+</section>
+
+<section>
+  <div class="sec-head"><div class="eyebrow">03 &middot; Reading the result honestly</div>
+  <h2>What worked, and what did not</h2>
+  <div class="simple"><b>In simple words</b>A good result means the thing you wanted changed and nothing else did. Here something else changed too, and the notes below say what and why it may have happened.</div></div>
+  <div class="grid2" style="align-items:start">
+    <div class="card" style="border-top:3px solid var(--good)"><h3>What worked</h3>
+      <p class="small" style="margin:0">All six fact questions now start with <code>Answer:</code> and stop after a few words. Five of the six are still correct. The style transferred to questions that were not in the training data.</p></div>
+    <div class="card" style="border-top:3px solid var(--bad)"><h3>What did not</h3>
+      <p class="small" style="margin:0"><b>One fact became wrong.</b> &ldquo;Which planet is closest to the Sun?&rdquo; was answered <i>Mercury</i> by the base model and <i>Earth</i> after tuning.</p>
+      <p class="small" style="margin:0"><b>The style leaked.</b> The two non-fact questions were also answered after <code>Answer:</code>. The sky answer is a one-line explanation that is partly wrong (it says the atmosphere absorbs sunlight), where the base model gave a correct scattering explanation.</p></div>
+  </div>
+  <div class="note"><b>Why this likely happened.</b> The 16 examples are all short factual questions answered in a few words, so the model learned &ldquo;always answer this way, as briefly as possible&rdquo;. Forcing a very short answer can also hurt, because the model has no room to work its way to the answer. These are plausible reasons, not something this run tested. One run with one random seed cannot tell a real accuracy loss from chance on a single question.</div>
+  <div class="card"><h3>Things worth trying next</h3><div class="qa">
+    <b>Add contrast</b><span>Include a few training examples where the question is conversational (&ldquo;Say hello&rdquo;) and the answer is a normal reply, so the model learns when <i>not</i> to use the format.</span>
+    <b>Train less</b><span>Lower <code>LR</code> or <code>STEPS</code> in the settings cell, and see whether accuracy holds while the format is still learned. The loss was already near 0.05 by step 14.</span>
+    <b>Test more</b><span>Score more than six fact questions, and run a few seeds, before deciding whether accuracy really dropped.</span>
+    <b>Adapter on and off</b><span>Run the same question inside <code>with model.disable_adapter():</code> to see the base answer from the tuned model object.</span></div></div>
+</section>
+</div>
+<div id="tab-dpo" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>DPO: learn from pairs of answers</h2>
+  <div class="simple"><b>In simple words</b>SFT says &ldquo;say exactly this&rdquo;. DPO says &ldquo;of these two answers, this one is better&rdquo;. The model is nudged to make the better answer more likely and the worse one less likely, compared with how it behaved before training.</div>
+  <p class="muted">DPO is short for Direct Preference Optimization. It needs <b>pairs</b>: one answer you prefer (<i>chosen</i>) and one you do not (<i>rejected</i>). In this notebook the chosen answer is <code>Answer: Paris</code> and the rejected one is whatever the base model itself said, such as <code>The capital of France is Paris.</code>. The weight update is the same LoRA adapter as in the SFT run (rank 8 on <code>q_proj</code> and <code>v_proj</code>, 1,146,880 trainable numbers). Only the training signal differs.</p></div>
+  <div class="card"><h3>One training update, in order</h3><div class="flow"><div class="fl"><b>1</b><b style="font-family:var(--sans);color:var(--fg)">Take a pair</b><br>Question, chosen answer, rejected answer.</div><div class="fl"><b>2</b><b style="font-family:var(--sans);color:var(--fg)">Score with the original</b><br>Switch the adapter off. Record how likely the model finds each answer. This is the reference.</div><div class="fl"><b>3</b><b style="font-family:var(--sans);color:var(--fg)">Score with the current model</b><br>Switch the adapter on. Record the same two numbers.</div><div class="fl"><b>4</b><b style="font-family:var(--sans);color:var(--fg)">Compare the changes</b><br>Did chosen go up more than rejected did? That gap is the margin.</div><div class="fl"><b>5</b><b style="font-family:var(--sans);color:var(--fg)">Update the adapter</b><br>Make the margin bigger. Repeat for 20 updates.</div></div></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; The formula</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Reference</span></div>
+  <h2>What is being minimised</h2>
+  <div class="simple"><b>In simple words</b>The loss is small when the model has raised the chosen answer by more than it raised the rejected one. The part in the square brackets is that difference.</div></div>
+  <pre class="ansbox">loss = &minus;log &sigma;( &beta; &times; [ (log &pi;(chosen) &minus; log &pi;ref(chosen)) &minus; (log &pi;(rejected) &minus; log &pi;ref(rejected)) ] )</pre>
+  <div class="mtw"><table class="mt"><thead><tr><th>Symbol</th><th>Meaning</th><th>In simple words</th></tr></thead><tbody><tr><td><code>&pi;</code></td><td>the model being trained</td><td>the current model, adapter on</td></tr><tr><td><code>&pi;ref</code></td><td>the reference model</td><td>the same model before training, adapter off</td></tr><tr><td><code>log &pi;(answer)</code></td><td>log-probability of a whole answer</td><td>how likely the model thinks that answer is (a negative number; closer to 0 is more likely)</td></tr><tr><td><code>&beta;</code></td><td>a strength setting (0.1 here)</td><td>higher means the model is held closer to the reference</td></tr><tr><td><code>&sigma;</code></td><td>the sigmoid function</td><td>squashes any number into 0 to 1, so the loss is smooth</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; What changes in the weights</div><span class="lab-badge calc">Calculated</span></div>
+  <h2>The reference model costs nothing extra here</h2>
+  <div class="simple"><b>In simple words</b>DPO needs two versions of the model: the one being trained and an untouched copy to compare against. With a LoRA adapter the untouched copy is the same model with the adapter switched off, so no second copy is needed.</div></div>
+  <div class="grid2" style="align-items:start">
+    <div class="card"><h3>With a LoRA adapter (this notebook)</h3><p class="small" style="margin:0">One copy of the base model in memory. The reference is obtained by switching the adapter off, using <code>with model.disable_adapter():</code>.</p></div>
+    <div class="card"><h3>With full fine-tuning</h3><p class="small" style="margin:0">The reference must be a separate frozen copy of the whole model, so the weights are held twice. For this 0.6B model that is about 1.2 GB extra at 16-bit.</p></div>
+  </div>
+  <div class="card"><h3>What the two &Delta; columns in the notebook mean</h3>
+    <p class="small" style="margin:0">Each training line prints <code>&Delta;chosen</code> and <code>&Delta;rejected</code>: how far the log-probability of each answer has moved from the reference. DPO only asks for the <i>gap</i> to grow. It is common to see the rejected answer pushed down a lot and the chosen answer barely up, or even both going down. That does not mean the run failed, but if the tuned answers come out empty or repeated, lower the learning rate.</p></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">Your run</div><span class="lab-badge" id="rb-dpo">No run loaded</span></div>
+  <h2>Result of <code>02_dpo_lora_base.ipynb</code></h2>
+  <div class="simple"><b>In simple words</b>The answers, curves and weight numbers below come from the notebook you ran in Colab. Nothing here is made up.</div></div>
+  <div id="res-dpo"></div>
+  <details class="note" style="margin-top:12px"><summary style="cursor:pointer"><b>Load a different run</b></summary>
+  <div style="margin-top:8px"><p class="small muted" style="margin:0 0 8px">Choose the <code>result_dpo.json</code> written by the notebook, or paste the line it prints.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><input type="file" accept=".json,application/json" id="f-dpo" aria-label="Choose result_dpo.json"></div>
+    <textarea id="p-dpo" rows="3" placeholder="paste the printed line that starts with {&quot;method&quot;: &quot;dpo&quot;" style="width:100%;margin-top:8px;font:12px var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg)"></textarea>
+    <div class="row" style="margin-top:8px;gap:10px"><button class="btn" id="b-dpo">Load</button><span class="small muted" id="e-dpo"></span></div></div></details>
+</section>
+<section>
+  <div class="sec-head"><div class="eyebrow">Things to know</div><h2>Limits and common problems</h2></div>
+  <div class="card"><div class="qa"><b>Pairs matter</b><span>The result depends on what you call rejected. Here it is the model&rsquo;s own answer, so DPO mostly learns &ldquo;not that style, this style&rdquo;.</span><b>Style can leak</b><span>Like SFT, 16 pairs can teach a style that also appears on questions that are not facts.</span><b>Seen in the run</b><span>Accuracy fell from 100% to 67% while the loss reached 0.03. The learning rate (1e-4) may be too high for 16 pairs. That is a guess and has not been tested.</span></div></div>
+</section>
+</div><div id="tab-grpo" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>GRPO: learn from a score, without examples</h2>
+  <div class="simple"><b>In simple words</b>The model writes several answers of its own. A small function scores each one. Answers that scored better than their siblings are made more likely, and the ones that scored worse are made less likely. Nobody writes the &ldquo;right answer&rdquo; for the model to copy.</div>
+  <p class="muted">GRPO is short for Group Relative Policy Optimization. This is reinforcement learning: the training data is the model&rsquo;s own writing plus a score. The score here is a brevity reward: 0 if the fact is wrong, otherwise 1 for a one-word answer, falling by 1/6 for each extra word. So <code>Paris</code> scores 1.00, <code>Answer: Paris</code> 0.83, and <code>The capital of France is Paris.</code> 0.17. The weight update is the same LoRA adapter as in the SFT run (rank 8 on <code>q_proj</code> and <code>v_proj</code>, 1,146,880 trainable numbers). Only the training signal differs.</p></div>
+  <div class="card"><h3>One training update, in order</h3><div class="flow"><div class="fl"><b>1</b><b style="font-family:var(--sans);color:var(--fg)">Ask</b><br>Take 4 questions.</div><div class="fl"><b>2</b><b style="font-family:var(--sans);color:var(--fg)">Sample</b><br>The model writes 8 different answers to each one (32 answers).</div><div class="fl"><b>3</b><b style="font-family:var(--sans);color:var(--fg)">Score</b><br>The reward function scores every answer.</div><div class="fl"><b>4</b><b style="font-family:var(--sans);color:var(--fg)">Compare in the group</b><br>Each answer is judged against the other 7 for the same question.</div><div class="fl"><b>5</b><b style="font-family:var(--sans);color:var(--fg)">Update</b><br>Raise the better-than-average answers, lower the worse. One update per batch.</div></div></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; The formula</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Reference</span></div>
+  <h2>What is being minimised</h2>
+  <div class="simple"><b>In simple words</b>First turn each score into &ldquo;better or worse than the others for this question&rdquo;. Then make better answers more likely. The KL term is a leash that stops the model drifting far from the original.</div></div>
+  <pre class="ansbox">advantage<sub>i</sub> = ( reward<sub>i</sub> &minus; mean of the group ) / std of the group
+loss = &minus; advantage<sub>i</sub> &times; log &pi;(answer<sub>i</sub>)  +  &beta; &times; KL( &pi; , &pi;ref )</pre>
+  <div class="mtw"><table class="mt"><thead><tr><th>Symbol</th><th>Meaning</th><th>In simple words</th></tr></thead><tbody><tr><td><code>reward<sub>i</sub></code></td><td>the score of answer i</td><td>from the plain Python function above</td></tr><tr><td><code>advantage<sub>i</sub></code></td><td>reward relative to its group</td><td>positive if better than its siblings, negative if worse</td></tr><tr><td><code>std</code></td><td>standard deviation</td><td>how spread out the 8 scores are; dividing by it keeps the signal a similar size each time</td></tr><tr><td><code>KL</code></td><td>Kullback&ndash;Leibler divergence</td><td>a measure of how far the current model has moved from the reference</td></tr><tr><td><code>&beta;</code></td><td>leash strength (0.04 here)</td><td>higher keeps the model closer to the original</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; Why a group</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Illustration</span></div>
+  <h2>The group replaces the second network that PPO needs</h2>
+  <div class="simple"><b>In simple words</b>To know whether an answer is good, you need something to compare it with. PPO trains a second network to guess that. GRPO just uses the other answers to the same question: better than average is good. It is cheaper, because there is nothing extra to train.</div></div>
+  <div class="card"><h3>Worked example: one question, 4 of the 8 answers shown</h3>
+    <div class="mtw"><table class="mt"><thead><tr><th>Answer</th><th>Reward</th><th>Group mean</th><th>Advantage</th></tr></thead><tbody>
+      <tr><td><code>Paris</code></td><td>1.00</td><td rowspan="4">0.50</td><td>+1.0</td></tr>
+      <tr><td><code>Answer: Paris</code></td><td>0.83</td><td>+0.7</td></tr>
+      <tr><td><code>The capital of France is Paris.</code></td><td>0.17</td><td>&minus;0.7</td></tr>
+      <tr><td><code>Lyon.</code> (wrong)</td><td>0.00</td><td>&minus;1.0</td></tr></tbody></table></div>
+    <p class="small muted" style="margin:0">The rewards follow the formula above. The advantages are worked out on just these four answers, rounded; the notebook uses all 8 per question. Real values appear in the notebook&rsquo;s output. If all 8 answers get the same reward, every advantage is 0 and that question teaches nothing in that update. The notebook prints <code>groups n/4</code> to show how many questions had any spread.</p></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">Your run</div><span class="lab-badge" id="rb-grpo">No run loaded</span></div>
+  <h2>Result of <code>03_grpo_lora_base.ipynb</code></h2>
+  <div class="simple"><b>In simple words</b>The answers, curves and weight numbers below come from the notebook you ran in Colab. Nothing here is made up.</div></div>
+  <div id="res-grpo"></div>
+  <details class="note" style="margin-top:12px"><summary style="cursor:pointer"><b>Load a different run</b></summary>
+  <div style="margin-top:8px"><p class="small muted" style="margin:0 0 8px">Choose the <code>result_grpo.json</code> written by the notebook, or paste the line it prints.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><input type="file" accept=".json,application/json" id="f-grpo" aria-label="Choose result_grpo.json"></div>
+    <textarea id="p-grpo" rows="3" placeholder="paste the printed line that starts with {&quot;method&quot;: &quot;grpo&quot;" style="width:100%;margin-top:8px;font:12px var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg)"></textarea>
+    <div class="row" style="margin-top:8px;gap:10px"><button class="btn" id="b-grpo">Load</button><span class="small muted" id="e-grpo"></span></div></div></details>
+</section>
+<section>
+  <div class="sec-head"><div class="eyebrow">Things to know</div><h2>Limits and common problems</h2></div>
+  <div class="card"><div class="qa"><b>Slower per update</b><span>Each update first writes 32 answers, which is much slower than reading 4 training examples.</span><b>The reward decides everything</b><span>If the reward can be satisfied in an unintended way, the model will find it. Here it rewards short answers that contain the fact.</span><b>Seen in the run</b><span>The reward rose from about 0.1 to 0.3 but unevenly, and several updates had no spread in scores. Answers got shorter (13.2 to 6.8 words) and one fact became wrong.</span></div></div>
+</section>
+</div><div id="tab-ppo" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>PPO: the same idea as GRPO, with a learned estimate</h2>
+  <div class="simple"><b>In simple words</b>PPO also learns from a score on the model&rsquo;s own answers. The difference is how it decides whether an answer was good: a small extra layer, the value head, learns to predict the score, and the model is rewarded for beating that prediction. It also refuses to move too far in one step.</div>
+  <p class="muted">PPO is short for Proximal Policy Optimization. This notebook uses the <b>same reward as the GRPO notebook</b>, so the two can be compared. The weight update is the same LoRA adapter as in the SFT run (rank 8 on <code>q_proj</code> and <code>v_proj</code>, 1,146,880 trainable numbers). Only the training signal differs. The value head adds 1,025 trainable numbers (1,024 weights and 1 bias).</p></div>
+  <div class="card"><h3>One training update, in order</h3><div class="flow"><div class="fl"><b>1</b><b style="font-family:var(--sans);color:var(--fg)">Rollout</b><br>The model writes 16 answers. Save how likely it found each token.</div><div class="fl"><b>2</b><b style="font-family:var(--sans);color:var(--fg)">Reward</b><br>Score each answer. Subtract a small KL penalty on every token.</div><div class="fl"><b>3</b><b style="font-family:var(--sans);color:var(--fg)">Advantage</b><br>Reward still to come minus what the value head predicted.</div><div class="fl"><b>4</b><b style="font-family:var(--sans);color:var(--fg)">Clipped update, twice</b><br>Update on the same batch twice, with the probability change clipped to 0.8&ndash;1.2.</div><div class="fl"><b>5</b><b style="font-family:var(--sans);color:var(--fg)">Train the value head</b><br>It learns to predict the reward better.</div></div></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; The formula</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Reference</span></div>
+  <h2>What is being minimised</h2>
+  <div class="simple"><b>In simple words</b>The ratio says how much the model has changed its mind about a token since the answers were written. Clipping stops one batch from pushing it too far. The last term trains the value head.</div></div>
+  <pre class="ansbox">ratio = &pi;(token) / &pi;<sub>old</sub>(token)
+loss = &minus; min( ratio &times; A ,  clip(ratio, 0.8, 1.2) &times; A )  +  0.5 &times; ( V &minus; return )&sup2;</pre>
+  <div class="mtw"><table class="mt"><thead><tr><th>Symbol</th><th>Meaning</th><th>In simple words</th></tr></thead><tbody><tr><td><code>ratio</code></td><td>new probability / old probability</td><td>1 means unchanged; 1.2 means 20% more likely than when the answer was written</td></tr><tr><td><code>A</code></td><td>advantage</td><td>how much better than expected this token&rsquo;s answer turned out</td></tr><tr><td><code>clip(ratio, 0.8, 1.2)</code></td><td>limit the ratio to a range</td><td>the &ldquo;proximal&rdquo; part: no big jumps</td></tr><tr><td><code>V</code></td><td>value head output</td><td>its guess of the final reward from this point</td></tr><tr><td><code>return</code></td><td>reward still to come</td><td>what actually happened, used to teach the value head</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; What PPO needs in memory</div><span class="lab-badge calc">Calculated</span></div>
+  <h2>Up to four things, but here most are free</h2>
+  <div class="simple"><b>In simple words</b>PPO has more moving parts than the other methods, which is why it is the heaviest. In this small notebook most of them are shared, so it still fits on a free GPU. In a full-size setup they are usually separate copies of the model.</div></div>
+  <div class="mtw"><table class="mt"><thead><tr><th>Part</th><th>Job</th><th>In this notebook</th><th>In a typical full-size setup</th></tr></thead><tbody>
+    <tr><td>Policy</td><td>The model being trained</td><td>Base model + LoRA adapter</td><td>The model, trained</td></tr>
+    <tr><td>Reference</td><td>For the KL penalty</td><td>Same model, adapter off (free)</td><td>A frozen copy</td></tr>
+    <tr><td>Value model</td><td>Predicts the reward</td><td>A linear layer on the policy&rsquo;s last hidden state (1,025 numbers)</td><td>Often a separate copy of the network</td></tr>
+    <tr><td>Reward</td><td>Scores answers</td><td>A Python function</td><td>Often a trained reward model</td></tr></tbody></table></div>
+  <div class="note" style="margin-top:10px"><b>Simplified here:</b> real PPO usually smooths the advantage with GAE. This notebook uses the plain version, total reward still to come minus the value (GAE with &lambda;=1, &gamma;=1), which is easier to read.</div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">Your run</div><span class="lab-badge" id="rb-ppo">No run loaded</span></div>
+  <h2>Result of <code>04_ppo_lora_base.ipynb</code></h2>
+  <div class="simple"><b>In simple words</b>The answers, curves and weight numbers below come from the notebook you ran in Colab. Nothing here is made up.</div></div>
+  <div id="res-ppo"></div>
+  <details class="note" style="margin-top:12px"><summary style="cursor:pointer"><b>Load a different run</b></summary>
+  <div style="margin-top:8px"><p class="small muted" style="margin:0 0 8px">Choose the <code>result_ppo.json</code> written by the notebook, or paste the line it prints.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><input type="file" accept=".json,application/json" id="f-ppo" aria-label="Choose result_ppo.json"></div>
+    <textarea id="p-ppo" rows="3" placeholder="paste the printed line that starts with {&quot;method&quot;: &quot;ppo&quot;" style="width:100%;margin-top:8px;font:12px var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg)"></textarea>
+    <div class="row" style="margin-top:8px;gap:10px"><button class="btn" id="b-ppo">Load</button><span class="small muted" id="e-ppo"></span></div></div></details>
+</section>
+<section>
+  <div class="sec-head"><div class="eyebrow">Things to know</div><h2>Limits and common problems</h2></div>
+  <div class="card"><div class="qa"><b>Compare with GRPO</b><span>Same reward, same adapter. Differences in the curves come from the algorithm, but with 25 updates and a single run they can also be noise.</span><b>More settings</b><span>PPO has the most settings to tune (clip range, value learning rate, KL strength). The ones here are starting values.</span><b>Seen in the run</b><span>Every answer stayed correct and got shorter (13.2 to 6.8 words), but the reward showed no clear trend in 25 updates. The change is milder than GRPO&rsquo;s.</span></div></div>
+</section>
+</div><div id="tab-qlora" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>QLoRA: the same fine-tune with a smaller frozen model</h2>
+  <div class="simple"><b>In simple words</b>QLoRA changes how the frozen model is stored, not what is learned. The big, frozen weights are squeezed to 4 bits each so they take about a quarter of the memory. The small adapter is trained in normal precision on top, exactly as in the SFT run.</div>
+  <p class="muted">The notebook is the SFT notebook with the base model loaded in 4 bits (NF4 format). The training signal, the data, and the adapter are the same. It needs an NVIDIA GPU and the <code>bitsandbytes</code> library, so it does not run on a Mac or CPU.</p></div>
+  <div class="card"><h3>One training update, in order</h3><div class="flow"><div class="fl"><b>1</b><b style="font-family:var(--sans);color:var(--fg)">Load in 4 bits</b><br>Each frozen weight is stored as one of 16 levels.</div><div class="fl"><b>2</b><b style="font-family:var(--sans);color:var(--fg)">Add the adapter</b><br>Normal-precision A and B, as in LoRA.</div><div class="fl"><b>3</b><b style="font-family:var(--sans);color:var(--fg)">Forward pass</b><br>Each block of 4-bit weights is expanded to 16-bit just before use.</div><div class="fl"><b>4</b><b style="font-family:var(--sans);color:var(--fg)">Backward pass</b><br>Gradients go to the adapter only. The 4-bit weights are never changed.</div><div class="fl"><b>5</b><b style="font-family:var(--sans);color:var(--fg)">Same loss as SFT</b><br>Answer tokens only.</div></div></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; The formula</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Reference</span></div>
+  <h2>What is being minimised</h2>
+  <div class="simple"><b>In simple words</b>This is the LoRA formula with one change: the frozen weight W is stored in 4 bits and expanded back to 16-bit each time it is used.</div></div>
+  <pre class="ansbox">h = dequantize( W<sub>4-bit</sub> ) &middot; x  +  (alpha / r) &middot; B &middot; ( A &middot; x )</pre>
+  <div class="mtw"><table class="mt"><thead><tr><th>Symbol</th><th>Meaning</th><th>In simple words</th></tr></thead><tbody><tr><td><code>W<sub>4-bit</sub></code></td><td>the frozen weight in 4 bits</td><td>a compressed copy, rounded to 16 levels per block of 64 weights</td></tr><tr><td><code>dequantize</code></td><td>expand back to 16-bit</td><td>done on the fly, only for the layer being computed</td></tr><tr><td><code>A, B</code></td><td>the adapter matrices</td><td>small, normal precision, the only things trained</td></tr><tr><td><code>alpha / r</code></td><td>LoRA scale</td><td>16 / 8 = 2 here</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; What 4-bit storage does to a weight</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Illustration</span></div>
+  <h2>Fewer levels, smaller file, a little rounding error</h2>
+  <div class="simple"><b>In simple words</b>Imagine measuring heights and writing them down using only a few allowed values. With 16 allowed values you lose some detail, but the numbers still look about right. That lost detail is the price of the smaller size.</div>
+  <p class="muted">Below, twelve example weights are rounded to evenly spaced levels. Real NF4 spaces its 16 levels more cleverly, closer together near zero where most weights are, so its error is smaller than this simple version. The numbers are generated for the picture and are not taken from the model.</p></div>
+  <div class="card"><div class="ctl"><label>Bits per weight <b id="qbV">4</b> <span class="muted">(<span id="qbL">16</span> levels)</span></label><input type="range" id="qbS" min="1" max="8" value="4"></div>
+    <div class="chart" id="qbC"></div><p class="small muted" id="qbN" style="margin:0"></p></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">04 &middot; Memory for Qwen3-0.6B</div><span class="lab-badge calc">Calculated</span></div>
+  <h2>How much space the frozen weights take</h2>
+  <div class="simple"><b>In simple words</b>Memory is mostly weights times bytes per weight. Fewer bits per weight means less memory. The other items (the optimizer and the working memory used while computing) are small because only the adapter is trained.</div></div>
+  <div class="mtw"><table class="mt"><thead><tr><th>Storage</th><th>Bytes per weight</th><th>596,049,920 weights</th></tr></thead><tbody>
+    <tr><td>float32</td><td>4</td><td>2.38 GB</td></tr><tr><td>float16</td><td>2</td><td>1.19 GB</td></tr>
+    <tr><td>8-bit</td><td>1</td><td>0.60 GB</td></tr>
+    <tr><td>NF4 for the linear layers, embeddings kept in higher precision</td><td>about 0.52 for the linear layers (4.13 bits with the block scales)</td><td>about 0.23 GB for the 440,401,920 linear-layer weights, plus the embedding table (155,582,464 weights, kept at 16 or 32 bits: 0.31 to 0.62 GB)</td></tr></tbody></table></div>
+  <p class="small muted">Calculated from the weight counts. The notebook prints the real figure (<code>memory used by the 4-bit model</code>), which is the number to trust; it also depends on which parts the library keeps at higher precision.</p>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">Your run</div><span class="lab-badge" id="rb-qlora">No run loaded</span></div>
+  <h2>Result of <code>05_qlora_base.ipynb</code></h2>
+  <div class="simple"><b>In simple words</b>The answers, curves and weight numbers below come from the notebook you ran in Colab. Nothing here is made up.</div></div>
+  <div id="res-qlora"></div>
+  <details class="note" style="margin-top:12px"><summary style="cursor:pointer"><b>Load a different run</b></summary>
+  <div style="margin-top:8px"><p class="small muted" style="margin:0 0 8px">Choose the <code>result_qlora.json</code> written by the notebook, or paste the line it prints.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><input type="file" accept=".json,application/json" id="f-qlora" aria-label="Choose result_qlora.json"></div>
+    <textarea id="p-qlora" rows="3" placeholder="paste the printed line that starts with {&quot;method&quot;: &quot;qlora&quot;" style="width:100%;margin-top:8px;font:12px var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg)"></textarea>
+    <div class="row" style="margin-top:8px;gap:10px"><button class="btn" id="b-qlora">Load</button><span class="small muted" id="e-qlora"></span></div></div></details>
+</section>
+<section>
+  <div class="sec-head"><div class="eyebrow">Things to know</div><h2>Limits and common problems</h2></div>
+  <div class="card"><div class="qa"><b>NVIDIA only</b><span><code>bitsandbytes</code> does not run on Mac or CPU. The notebook stops with a message if there is no CUDA GPU.</span><b>Slightly slower</b><span>Expanding 4-bit weights on every pass costs some speed. The saving is memory, not time.</span><b>This run is unclean</b><span>The &ldquo;base&rdquo; column already answers as &ldquo;Answer: &hellip;&rdquo;, so cells were run more than once in one session. Restart the session and run once for a clean result. The 0.53 GB memory figure is still valid.</span></div></div>
+</section>
+</div><div id="tab-full" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The idea</div>
+  <h2>Full fine-tuning: every weight can change</h2>
+  <div class="simple"><b>In simple words</b>Here there is no add-on. Every number in the model is allowed to move. It is the most flexible option and the most expensive, because the computer must hold extra information for each of the 596 million numbers while training.</div>
+  <p class="muted">Same data, same loss and same task as the SFT run. The only difference is what is allowed to change: all 596,049,920 weights, not 1,146,880. The learning rate is much smaller (2e-5 instead of 3e-4) because so many numbers move at once.</p></div>
+  <div class="card"><h3>One training update, in order</h3><div class="flow"><div class="fl"><b>1</b><b style="font-family:var(--sans);color:var(--fg)">Copy the weights</b><br>A copy is kept on the CPU, only so the change can be measured later.</div><div class="fl"><b>2</b><b style="font-family:var(--sans);color:var(--fg)">Forward pass</b><br>Same loss as SFT: answer tokens only.</div><div class="fl"><b>3</b><b style="font-family:var(--sans);color:var(--fg)">Gradients for everything</b><br>One gradient per weight.</div><div class="fl"><b>4</b><b style="font-family:var(--sans);color:var(--fg)">Adam update</b><br>Adam keeps two extra numbers per weight and uses them to choose each step.</div><div class="fl"><b>5</b><b style="font-family:var(--sans);color:var(--fg)">Compare with the copy</b><br>&Delta;W = after &minus; before, for every matrix.</div></div></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; The formula</div><span class="lab-badge" style="border-color:var(--c2);color:var(--c2)">Reference</span></div>
+  <h2>What is being minimised</h2>
+  <div class="simple"><b>In simple words</b>The loss is the same as in the SFT run. The difference is the second line: every weight is updated, instead of only A and B.</div></div>
+  <pre class="ansbox">loss = &minus; (1 / T) &Sigma;<sub>t</sub> log &pi;( answer token<sub>t</sub> | question, earlier answer tokens )
+W &larr; W &minus; lr &times; Adam( &part;loss / &part;W )   for every W in the model</pre>
+  <div class="mtw"><table class="mt"><thead><tr><th>Symbol</th><th>Meaning</th><th>In simple words</th></tr></thead><tbody><tr><td><code>T</code></td><td>number of answer tokens</td><td>the loss is averaged over them</td></tr><tr><td><code>&pi;( token | &hellip; )</code></td><td>probability of the next token</td><td>how likely the model found the right next piece</td></tr><tr><td><code>Adam</code></td><td>the optimizer</td><td>keeps two running averages per weight to decide step sizes; this is where much of the memory goes</td></tr><tr><td><code>lr</code></td><td>learning rate</td><td>how big each step is</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">03 &middot; Memory</div><span class="lab-badge calc">Calculated</span></div>
+  <h2>About 16 bytes for every weight</h2>
+  <div class="simple"><b>In simple words</b>While training, each weight needs room for itself, for its gradient (which way to move) and for two numbers that Adam keeps. In float32 that is 4 + 4 + 8 = 16 bytes per weight. LoRA only does this for the small adapter, which is why it needs far less.</div></div>
+  <div class="card"><h3>Memory for weights, gradients and optimizer (activations not included)</h3>
+    <div id="memBars"></div>
+    <p class="small muted" style="margin:6px 0 0">Calculated: full = 596,049,920 &times; 16 bytes = 9.5 GB. LoRA = the float32 base model (2.38 GB) + 1,146,880 adapter weights &times; 16 bytes (0.02 GB) = 2.4 GB. QLoRA range is the estimate from the previous tab. The notebooks print measured numbers.</p></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">04 &middot; What to expect in the weights</div></div>
+  <h2>A change with no rank limit</h2>
+  <div class="simple"><b>In simple words</b>A LoRA adapter can only describe a change built from 8 simple patterns. Full fine-tuning has no such limit: the change can be as complicated as it needs. The notebook measures how many patterns it actually uses.</div></div>
+  <div class="grid2" style="align-items:start">
+    <div class="card"><h3>LoRA (measured in the SFT run)</h3><p class="small" style="margin:0">&Delta;W was 0.81% of W on average and 90% of it fitted in 3.5 directions, out of a maximum of 8.</p></div>
+    <div class="card"><h3>Full fine-tuning (your run will show)</h3><p class="small" style="margin:0">Every matrix changes, so the notebook reports &ldquo;n of n matrices changed&rdquo;, the average size of &Delta;W relative to W, and the directions needed out of a maximum of 1024 or 3072.</p></div>
+  </div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">Your run</div><span class="lab-badge" id="rb-full">No run loaded</span></div>
+  <h2>Result of <code>06_full_finetune_base.ipynb</code></h2>
+  <div class="simple"><b>In simple words</b>The answers, curves and weight numbers below come from the notebook you ran in Colab. Nothing here is made up.</div></div>
+  <div id="res-full"></div>
+  <details class="note" style="margin-top:12px"><summary style="cursor:pointer"><b>Load a different run</b></summary>
+  <div style="margin-top:8px"><p class="small muted" style="margin:0 0 8px">Choose the <code>result_full.json</code> written by the notebook, or paste the line it prints.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><input type="file" accept=".json,application/json" id="f-full" aria-label="Choose result_full.json"></div>
+    <textarea id="p-full" rows="3" placeholder="paste the printed line that starts with {&quot;method&quot;: &quot;full&quot;" style="width:100%;margin-top:8px;font:12px var(--mono);border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg)"></textarea>
+    <div class="row" style="margin-top:8px;gap:10px"><button class="btn" id="b-full">Load</button><span class="small muted" id="e-full"></span></div></div></details>
+</section>
+<section>
+  <div class="sec-head"><div class="eyebrow">Things to know</div><h2>Limits and common problems</h2></div>
+  <div class="card"><div class="qa"><b>Ran out of memory</b><span>About 10 GB for weights, gradients and optimizer, plus working memory. In your Colab run it ran out of GPU memory, so there are no results. Setting <code>FREEZE_EMBEDDINGS = True</code> saves about 2 GB.</span><b>Larger risk of forgetting</b><span>With every weight free, a small odd dataset can change more than intended. Check that the &ldquo;correct&rdquo; score did not fall.</span><b>The output is a whole model</b><span>Saving it means saving 2.4 GB, compared with a 4.6 MB LoRA adapter. The notebook does not save it.</span><b>Left out for now</b><span>No results: see the memory note above.</span></div></div>
+</section>
+</div><div id="tab-cmp" role="tabpanel" hidden>
+<section>
+  <div class="sec-head"><div class="eyebrow">01 &middot; The six runs side by side</div>
+  <h2>Same model, same questions, different training signal</h2>
+  <div class="simple"><b>In simple words</b>All six notebooks start from the same Qwen3-0.6B and use the same 16 questions and the same 8 test questions. What changes is how the model is taught and what is allowed to change. Pick a row to see what each costs.</div>
+  <p class="muted">The first table is fixed background. The second fills in from the files you load on each method tab, so you can compare your own numbers.</p></div>
+  <div class="mtw"><table class="mt"><thead><tr><th>Notebook</th><th>Learns from</th><th>What can change</th><th>Extra things needed</th><th>Cost per update</th></tr></thead><tbody>
+    <tr><td><b>SFT</b></td><td>Exact answers to copy</td><td>LoRA adapter, 1.1M weights</td><td>Nothing</td><td>Lowest</td></tr>
+    <tr><td><b>DPO</b></td><td>Pairs: better and worse answer</td><td>LoRA adapter</td><td>A reference (free: adapter off). The rejected answers</td><td>Low: 2 answers scored twice</td></tr>
+    <tr><td><b>GRPO</b></td><td>A score on its own answers, compared within a group</td><td>LoRA adapter</td><td>A reward function. A reference (free)</td><td>High: writes 32 answers each update</td></tr>
+    <tr><td><b>PPO</b></td><td>A score, compared with a learned estimate</td><td>LoRA adapter + value head</td><td>Reward function, reference, value head</td><td>Highest: writes answers, 2 update passes</td></tr>
+    <tr><td><b>QLoRA</b></td><td>Exact answers (as SFT)</td><td>LoRA adapter on a 4-bit base</td><td>NVIDIA GPU, bitsandbytes</td><td>Like SFT, a little slower, much less memory</td></tr>
+    <tr><td><b>Full</b></td><td>Exact answers (as SFT)</td><td>All 596M weights</td><td>About 10 GB of GPU memory</td><td>Like SFT but with all weights; most memory</td></tr></tbody></table></div>
+</section>
+<section>
+  <div class="sec-head"><div class="row"><div class="eyebrow">02 &middot; Results from the runs</div><span class="lab-badge nb">Filled from your files</span></div>
+  <h2>What each run did to the six fact questions</h2>
+  <div class="simple"><b>In simple words</b>Each row compares the base model with the tuned model on the six new fact questions. &ldquo;Answer: format&rdquo; is how many answers start with <code>Answer:</code>. &ldquo;Correct&rdquo; is how many contain the right fact. &ldquo;Words&rdquo; is the average answer length. A method that targets brevity (GRPO, PPO) should lower the words without lowering correct.</div></div>
+  <div class="mtw"><table class="mt" id="cmpT"></table></div>
+  <p class="small muted" id="cmpN"></p>
+</section>
+</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.appendChild(tip);
+function showTip(el){const g=GL[el.dataset.t];if(!g)return;tip.innerHTML=`<b>${esc(g[0])}</b><span>${esc(g[1])}</span>`;tip.hidden=false;
+ const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;let left=Math.min(Math.max(8,r.left),innerWidth-w-8);let top=r.bottom+8;if(top+h>innerHeight-8)top=r.top-h-8;tip.style.left=left+'px';tip.style.top=Math.max(8,top)+'px'}
+const hideTip=()=>{tip.hidden=true};
+document.addEventListener('mouseover',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('mouseout',e=>{if(e.target.closest('.term'))hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('.term');if(t)showTip(t)});
+document.addEventListener('focusout',hideTip);
+document.addEventListener('click',e=>{const t=e.target.closest('.term');if(t)showTip(t);else hideTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+addEventListener('scroll',hideTip,{passive:true});
+const RUN={"train":[["What is the capital of France?","Answer: Paris"],["What is the capital of Japan?","Answer: Tokyo"],["What is the capital of Spain?","Answer: Madrid"],["What is the capital of Egypt?","Answer: Cairo"],["What is the capital of Canada?","Answer: Ottawa"],["What is the capital of Australia?","Answer: Canberra"],["What is 7 times 8?","Answer: 56"],["What is 12 plus 15?","Answer: 27"],["What is the chemical symbol for gold?","Answer: Au"],["How many days are in a week?","Answer: 7"],["What colour do you get by mixing blue and yellow?","Answer: Green"],["Which planet is known as the Red Planet?","Answer: Mars"],["What is the largest ocean on Earth?","Answer: Pacific Ocean"],["Who wrote Romeo and Juliet?","Answer: William Shakespeare"],["What is the freezing point of water in degrees Celsius?","Answer: 0"],["What is the largest mammal?","Answer: Blue whale"]],"test":[["What is the capital of Italy?","Rome"],["What is 9 times 6?","54"],["What is the chemical symbol for silver?","Ag"],["Which planet is closest to the Sun?","Mercury"],["How many hours are in a day?","24"],["Who painted the Mona Lisa?","Leonardo da Vinci"],["Explain in two sentences why the sky is blue.",null],["Say hello and introduce yourself.",null]],"loss":[[1,6.844],[2,3.917],[4,2.028],[6,0.686],[8,0.221],[10,0.157],[12,0.199],[14,0.052],[16,0.048],[18,0.205],[20,0.023]],"w":[["0.self_attn.q_proj",0.268,0.59,6],["0.self_attn.v_proj",0.205,0.75,3],["1.self_attn.q_proj",0.289,0.65,5],["1.self_attn.v_proj",0.218,0.75,4],["27.self_attn.q_proj",0.37,0.83,3],["27.self_attn.v_proj",0.323,0.98,2]],"out":[{"q":"What is the capital of Italy?","e":"Rome","base":"The capital of Italy is Rome.","tuned":"Answer: Rome","bTrunc":false,"tTrunc":false,"note":"New question, not in the training data. Format learned, answer correct."},{"q":"What is 9 times 6?","e":"54","base":"9 multiplied by 6 is:  **54**.","tuned":"Answer: 54","bTrunc":false,"tTrunc":false,"note":""},{"q":"What is the chemical symbol for silver?","e":"Ag","base":"The chemical symbol for silver is **Ag**.","tuned":"Answer: Ag","bTrunc":false,"tTrunc":false,"note":""},{"q":"Which planet is closest to the Sun?","e":"Mercury","base":"The planet closest to the Sun is **Mercury**. It is the planet with the smallest distance from the Sun in the solar system.","tuned":"Answer: Earth","bTrunc":false,"tTrunc":false,"note":"The format is right but the fact is wrong: the base model said Mercury, the tuned model said Earth."},{"q":"How many hours are in a day?","e":"24","base":"A day is 24 hours long.","tuned":"Answer: 24","bTrunc":false,"tTrunc":false,"note":""},{"q":"Who painted the Mona Lisa?","e":"Leonardo da Vinci","base":"The Mona Lisa is a famous painting by **Leonardo da Vinci**, an Italian artist from the 15th century. It is one of the most celebrated works of art in the world","tuned":"Answer: Leonardo da Vinci","bTrunc":true,"tTrunc":false,"note":""},{"q":"Explain in two sentences why the sky is blue.","e":null,"base":"The sky appears blue because of the way sunlight interacts with the Earth's atmosphere, scattering shorter wavelengths of light (blue) more than longer ones (re","tuned":"Answer: Because the atmosphere contains nitrogen and oxygen, which absorb most of the sunlight, making the sky appear bl","bTrunc":true,"tTrunc":true,"note":"Not a fact question. The tuned model still started with &ldquo;Answer:&rdquo; and gave a one-line explanation, which is also partly wrong. The base model gave a correct explanation about scattering."},{"q":"Say hello and introduce yourself.","e":null,"base":"Hello! I'm glad to meet you. I'm a language model designed to assist with various tasks, including answering questions and providing helpful information. If you","tuned":"Answer: Hello! I'm a virtual assistant. I'm here to help you with your questions and answers.","bTrunc":true,"tTrunc":false,"note":"Not a fact question. The style leaked: a greeting was answered as &ldquo;Answer: &hellip;&rdquo;."}]};
+const GL={token:['Token','A piece of text the model reads or writes: a word, part of a word, or punctuation.'],
+ batch:['Batch','The group of examples used for one training step.'],
+ weights:['Weights','The numbers inside a model that training changes. Also called parameters.'],
+ rank:['Rank','The number of independent directions a matrix is built from. A rank-8 change is a sum of 8 simple patterns.']};
+function chips(el,opts,cur,cb,lab){el.innerHTML=opts.map(o=>`<button aria-pressed="${o===cur}" data-o="${o}">${lab(o)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{cb(b.dataset.o);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
+const nfmt=n=>n.toLocaleString('en-US');
+const CV=k=>`var(--${k})`;
+function lineChart(el,series,o={}){
+  const W=560,H=o.h||240,l=44,r=12,t=14,b=62;const n=Math.max(...series.map(s=>s.xs.length));
+  const xs=series.flatMap(s=>s.xs);const xmin=o.xmin??Math.min(...xs),xmax=o.xmax??Math.max(...xs);
+  let ymin=o.ymin??Math.min(...series.flatMap(s=>s.ys)),ymax=o.ymax??Math.max(...series.flatMap(s=>s.ys));
+  const X=v=>l+(v-xmin)/(xmax-xmin||1)*(W-l-r),Y=v=>t+(1-(v-ymin)/(ymax-ymin||1))*(H-t-b);
+  const ticks=(a,z,k)=>Array.from({length:k+1},(_,i)=>a+(z-a)*i/k);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label||'chart'}">`;
+  ticks(ymin,ymax,4).forEach(v=>{s+=`<line class="gr" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(o.dp??1)}</text>`});
+  ticks(xmin,xmax,5).forEach(v=>{s+=`<text x="${X(v)}" y="${H-b+14}" text-anchor="middle">${Math.round(v)}</text>`});
+  s+=`<line class="ax" x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}"/><line class="ax" x1="${l}" x2="${l}" y1="${t}" y2="${H-b}"/>`;
+  if(o.xlabel)s+=`<text x="${(l+W-r)/2}" y="${H-b+30}" text-anchor="middle">${o.xlabel}</text>`;
+  (o.marks||[]).forEach(m=>{s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${t}" y2="${H-b}" stroke="${CV('fg-3')}" stroke-dasharray="4 3"/>`});
+  series.forEach(se=>{s+=`<path d="${se.xs.map((x,i)=>`${i?'L':'M'}${X(x).toFixed(1)} ${Y(se.ys[i]).toFixed(1)}`).join('')}" fill="none" stroke="${CV(se.c)}" stroke-width="2"/>`+se.xs.map((x,i)=>`<circle cx="${X(x).toFixed(1)}" cy="${Y(se.ys[i]).toFixed(1)}" r="${(o.marks||[]).some(m=>m.x===x)?5:2.5}" fill="${CV(se.c)}"/>`).join('')});
+  s+='</svg>';el.innerHTML=s}
+
+/* tabs */
+const TABS=['run','train','adapt','w','out','dpo','grpo','ppo','qlora','full','cmp'];
+function showTab(t){TABS.forEach(k=>{$('#tab-'+k).hidden=k!==t;$('#t-'+k).setAttribute('aria-selected',k===t)});hideTip();try{history.replaceState(null,'','#'+t)}catch(e){}scrollTo({top:0})}
+$$('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* tab 1: lists */
+$('#rTrain').innerHTML=RUN.train.map(([q,a])=>`<div><span class="muted">${esc(q)}</span> <code>${esc(a)}</code></div>`).join('');
+$('#rTest').innerHTML=RUN.test.map(([q,e])=>`<div><span class="muted">${esc(q)}</span> ${e?`<code>expected: ${esc(e)}</code>`:'<i>not a fact</i>'}</div>`).join('');
+
+/* tab 2: loss */
+(function(){const st=RUN.loss.map(x=>x[0]),ls=RUN.loss.map(x=>x[1]),pr=ls.map(v=>Math.exp(-v));let k=0;
+  function d(){const mk=[{x:st[k]}];
+    lineChart($('#cLoss'),[{xs:st,ys:ls,c:'c0'}],{xmin:1,xmax:20,ymin:0,ymax:7,dp:0,xlabel:'training step',marks:mk,label:'training loss'});
+    lineChart($('#cProb'),[{xs:st,ys:pr,c:'c4'}],{xmin:1,xmax:20,ymin:0,ymax:1,dp:1,xlabel:'training step',marks:mk,label:'typical probability of the correct token'});
+    $('#stV').textContent=st[k];
+    const notes={1:'Before any update. The loss is 6.84, so the correct answer tokens get a typical probability of about 0.1%. The model expects a full sentence, not &ldquo;Answer:&rdquo;.'};
+    $('#stN').innerHTML=`<b>Step ${st[k]}:</b> loss ${ls[k].toFixed(3)}, so a correct answer token gets a typical probability of <b>${(pr[k]*100).toFixed(pr[k]<.01?2:1)}%</b>. `+(notes[st[k]]||(st[k]<=6?'The weights are being pulled quickly toward the new format.':st[k]<=10?'The format is mostly learned. Remaining loss is the answer words themselves.':'Near the floor for this data. Values bounce around because each batch has only 4 examples.'))}
+  $('#stS').oninput=e=>{k=+e.target.value;d()};d()})();
+
+/* tab 3: matrices + rank table */
+(function(){const M=[['q_proj',1,'query'],['k_proj',0,'key'],['v_proj',1,'value'],['o_proj',0,'output'],['gate_proj',0,'feed-forward'],['up_proj',0,'feed-forward'],['down_proj',0,'feed-forward']];
+  $('#mats').innerHTML=M.map(([n,a,r])=>`<div class="mx ${a?'on':''}"><b>${n}</b><span>${r}</span>${a?'<em>+ A, B</em>':''}</div>`).join('');
+  const SH={q_proj:[1024,2048],v_proj:[1024,1024]};
+  function d(){const r=+$('#rkS').value;$('#rkV').textContent=r;let tot=0;
+    const rows=Object.entries(SH).map(([n,[i,o]])=>{const ap=r*(i+o),fl=i*o;tot+=ap;return `<tr><td>${n}</td><td class="num">${nfmt(i)} &rarr; ${nfmt(o)}</td><td class="num">${nfmt(fl)}</td><td class="num">r &times; (${nfmt(i)} + ${nfmt(o)}) = ${nfmt(ap)}</td><td class="num">${(ap/fl*100).toFixed(1)}%</td></tr>`}).join('');
+    const all=tot*28;
+    $('#rkT').innerHTML=`<tr><th>matrix</th><th>in &rarr; out</th><th>weights in the matrix</th><th>adapter numbers</th><th>share</th></tr>${rows}<tr><td><b>per layer</b></td><td></td><td></td><td class="num"><b>${nfmt(tot)}</b></td><td></td></tr><tr><td><b>&times; 28 layers</b></td><td></td><td></td><td class="num"><b>${nfmt(all)}</b></td><td class="num">${(all/(596049920+all)*100).toFixed(2)}% of the model</td></tr>`;
+    $('#rkN').innerHTML=r===8?'At r = 8 this is <b>1,146,880</b>, exactly the number the notebook printed as trainable.':`At r = ${r} the adapter would have ${nfmt(all)} trainable numbers. This run used r = 8 (1,146,880). Higher rank means more room to learn and a larger adapter.`}
+  $('#rkS').oninput=d;d()})();
+
+/* tab 3: toggle */
+(function(){let on=false,qi=0;const Q=RUN.out;
+  function d(){const q=Q[qi];$('#adQ').innerHTML=`<b>Question:</b> ${esc(q.q)}`;
+    const t=on?q.tuned:q.base,tr=on?q.tTrunc:q.bTrunc;
+    $('#adA').innerHTML=`<pre class="ansbox ${on?'a':''}">${esc(t)}${tr?' …':''}</pre><div class="small muted">${on?'Adapter on: the trained A and B are added to q_proj and v_proj in every layer.':'Adapter off: the base model, with no change.'}</div>`;
+    chips($('#adTog'),['off','on'],on?'on':'off',o=>{on=o==='on';d()},o=>o==='on'?'Adapter on':'Adapter off');}
+  const sel=document.createElement('div');sel.className='stp';sel.style.margin='4px 0 8px';$('#adTog').after(sel);
+  chips(sel,Q.map((_,i)=>String(i)),'0',o=>{qi=+o;d()},o=>'Q'+(+o+1));d()})();
+
+/* tab 4: table + bars */
+(function(){const R=RUN.w;
+  $('#wT').innerHTML='<tr><th>adapted matrix (layer . matrix)</th><th>size of &Delta;W</th><th>size vs W</th><th>directions for 90%</th></tr>'+R.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1].toFixed(3)}</td><td class="num">${r[2].toFixed(2)}%</td><td class="num">${r[3]} of 8</td></tr>`).join('')+'<tr><td><b>average of all 56</b></td><td class="num"></td><td class="num"><b>0.81%</b></td><td class="num"><b>3.5 of 8</b></td></tr>';
+  $('#wBars').innerHTML=R.map(r=>`<div class="mrow"><span class="dm">${r[0].replace('.self_attn','')}</span><div class="tr"><i style="width:${r[2]/1.2*100}%"></i></div><span class="pp">${r[2].toFixed(2)}%</span></div>`).join('')+`<div class="mrow"><span class="dm">100% of W</span><div class="tr"><i style="width:100%;background:var(--fg-3);opacity:.35"></i></div><span class="pp">100%</span></div>`.replace('100% of W','100% of W');
+  /* rank illustration */
+  let seed=11;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296-.5};
+  const n=24,Bm=Array.from({length:8},()=>Array.from({length:n},()=>rnd())),Am=Array.from({length:8},()=>Array.from({length:n},()=>rnd()));
+  function draw(c,q){c.width=n;c.height=n;const x=c.getContext('2d'),im=x.createImageData(n,n);for(let i=0;i<n*n;i++){const v=q[i];let rr,g,b;if(v>=0){rr=255;g=255-v*150;b=255-v*210}else{rr=255+v*210;g=255+v*130;b=255}im.data[i*4]=rr;im.data[i*4+1]=g;im.data[i*4+2]=b;im.data[i*4+3]=255}x.putImageData(im,0,0)}
+  function rk(){const r=+$('#rhS').value;$('#rhV').textContent=r;
+    const tiles=[];const piece=k=>{const m=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)m.push(Bm[k][i]*Am[k][j]);return m};
+    const sum=Array(n*n).fill(0);for(let k=0;k<r;k++){const p=piece(k);p.forEach((v,i)=>sum[i]+=v)}
+    const mx=Math.max(...sum.map(Math.abs))||1,qs=sum.map(v=>v/mx);
+    $('#rhG').innerHTML=Array.from({length:Math.min(r,3)},(_,k)=>`<div class="hm"><canvas></canvas><span class="cp">pattern ${k+1}</span></div>`).join('')+(r>3?`<div class="hm"><div class="small muted" style="padding:20px 0">+ ${r-3} more pattern${r-3>1?'s':''}</div></div>`:'')+`<div class="hm"><canvas id="rhS2"></canvas><span class="cp"><b>sum = rank ${r}</b></span></div>`;
+    const cs=$$('#rhG canvas');for(let k=0;k<cs.length-1;k++){const p=piece(k),m=Math.max(...p.map(Math.abs));draw(cs[k],p.map(v=>v/m))}draw(cs[cs.length-1],qs);
+    $('#rhN').textContent=r===1?'Rank 1: every row is a scaled copy of the same row pattern. That is the plaid look.':`Rank ${r}: the sum of ${r} such patterns. The more patterns, the less regular the result. The real &Delta;W in this run used about 3 to 4 directions on average.`.replace('&Delta;','Δ')}
+  $('#rhS').oninput=rk;rk()})();
+
+/* tab 5: outputs */
+(function(){const Q=RUN.out;let qi=0;
+  const isFmt=t=>t.startsWith('Answer:'),ok=(t,e)=>e?t.toLowerCase().includes(e.toLowerCase()):null;
+  const badge=(good,txt)=>`<span class="lab-badge" style="${good===null?'':good?'border-color:var(--good);color:var(--good)':'border-color:var(--bad);color:var(--bad)'}">${txt}</span>`;
+  function d(){const q=Q[qi];
+    $('#oCard').innerHTML=`<div class="small muted"><b>Question ${qi+1}:</b> ${esc(q.q)} ${q.e?`<span class="muted">(expected: ${esc(q.e)})</span>`:'<span class="muted">(not a fact)</span>'}</div>
+      <div class="grid2" style="align-items:start"><div><div class="ba-h">Base model</div><pre class="ansbox">${esc(q.base)}${q.bTrunc?' …':''}</pre><div style="display:flex;gap:6px;flex-wrap:wrap">${badge(isFmt(q.base),isFmt(q.base)?'target format':'not in target format')}${q.e?badge(ok(q.base,q.e),ok(q.base,q.e)?'correct':'wrong'):''}</div></div>
+      <div><div class="ba-h" style="color:var(--c4)">After training</div><pre class="ansbox a">${esc(q.tuned)}${q.tTrunc?' …':''}</pre><div style="display:flex;gap:6px;flex-wrap:wrap">${badge(isFmt(q.tuned),isFmt(q.tuned)?'target format':'not in target format')}${q.e?badge(ok(q.tuned,q.e),ok(q.tuned,q.e)?'correct':'wrong'):''}</div></div></div>
+      <p class="small muted" style="margin:0">${q.note||''}</p>`;}
+  chips($('#oSel'),Q.map((_,i)=>String(i)),'0',o=>{qi=+o;d()},o=>'Q'+(+o+1));d();
+  $('#oT').innerHTML='<tr><th>question</th><th>base model</th><th>after training</th><th>correct (base &rarr; tuned)</th></tr>'+Q.map(q=>`<tr><td style="white-space:normal;font-family:var(--sans)">${esc(q.q)}</td><td style="white-space:normal;font-family:var(--sans);font-size:12px">${esc(q.base)}${q.bTrunc?' …':''}</td><td style="white-space:normal;font-family:var(--mono);font-size:12px">${esc(q.tuned)}${q.tTrunc?' …':''}</td><td class="num">${q.e?(ok(q.base,q.e)?'yes':'no')+' → '+(ok(q.tuned,q.e)?'yes':'no'):'n/a'}</td></tr>`).join('')})();
+const h0=location.hash.slice(1);if(TABS.includes(h0))showTab(h0);
+
+/* ---- extra tabs: toy quantiser, memory bars, results loader, comparison ---- */
+(function(){
+const W12=[-1.9,-1.25,-0.8,-0.52,-0.3,-0.1,0.06,0.22,0.43,0.7,1.1,1.8];
+function qb(){const b=+$('#qbS').value,L=2**b;$('#qbV').textContent=b;$('#qbL').textContent=L;
+  const mn=Math.min(...W12),mx=Math.max(...W12),st=(mx-mn)/(L-1);
+  const Q=W12.map(x=>mn+Math.round((x-mn)/st)*st);
+  const err=Math.sqrt(W12.reduce((a,x,i)=>a+(x-Q[i])**2,0)/W12.reduce((a,x)=>a+x*x,0));
+  const Wd=560,H=210,l=30,t=10,bt=26,bw=(Wd-l-10)/12;const Y=v=>t+(1-(v-(-2.2))/(4.4))*(H-t-bt);
+  let s=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Twelve weights before and after rounding">`;
+  [-2,-1,0,1,2].forEach(v=>{s+=`<line class="gr" x1="${l}" x2="${Wd-10}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`});
+  W12.forEach((x,i)=>{const cx=l+i*bw+bw/2;
+    s+=`<rect x="${cx-bw*0.4}" y="${Math.min(Y(0),Y(x))}" width="${bw*0.38}" height="${Math.abs(Y(x)-Y(0))}" fill="${CV('fg-3')}" opacity=".6"/>`;
+    s+=`<rect x="${cx+bw*0.02}" y="${Math.min(Y(0),Y(Q[i]))}" width="${bw*0.38}" height="${Math.abs(Y(Q[i])-Y(0))}" fill="${CV('c4')}"/>`});
+  s+=`<text x="${l}" y="${H-6}">grey: original weight    green: after rounding to ${L} levels</text></svg>`;
+  $('#qbC').innerHTML=s;
+  $('#qbN').innerHTML=`Average rounding error: <b>${(err*100).toFixed(1)}%</b> of the size of the weights. With ${b} bit${b>1?'s':''} each weight is stored as one of ${L} values, so a block of 64 weights takes about ${(64*b/8).toFixed(0)} bytes instead of 128 (16-bit).`}
+$('#qbS').oninput=qb;qb();
+const MB=[['Full fine-tuning',9.54,'9.5 GB','c3'],['LoRA, float32 base',2.40,'2.4 GB','c1'],['QLoRA (estimate)',0.75,'0.6–0.9 GB','c4']];
+$('#memBars').innerHTML=MB.map(([n,v,t,c])=>`<div class="mbar"><span>${n}</span><span><i style="width:${v/9.54*100}%;background:var(--${c})"></i></span><b>${t}</b></div>`).join('');
+
+/* results */
+const LOADED={};
+const CURVES={dpo:[['loss','Loss','c4',3],['acc','Share of pairs where the chosen answer is preferred','c1',2]],
+ grpo:[['reward','Average reward','c4',2],['words','Average answer length (words)','c1',1],['kl','KL from the original model','c2',4]],
+ ppo:[['reward','Average reward','c4',2],['words','Average answer length (words)','c1',1],['value_loss','Value loss','c2',3]],
+ qlora:[['loss','Training loss','c4',3]],full:[['loss','Training loss','c4',3]]};
+const KN={loss:'Lower is better. A falling line means the model is fitting the training data.',
+ acc:'1.0 means every pair in the batch had the chosen answer preferred over the rejected one, relative to the original model.',
+ reward:'Higher is better. It is the average score of the answers written in that update. It is noisy because each update writes new random answers.',
+ words:'The reward favours short answers, so this should go down while the answers stay correct.',
+ kl:'Distance from the original model. It starts at 0 and grows as the model changes. A very large value means it has moved far.',
+ value_loss:'How wrong the value head is about the reward. Falling means it is learning to predict the reward.'};
+const NOTICE={
+ dpo:['The format was learned (0% to 100%) and answers got much shorter (13.2 to 3.3 words).','Accuracy fell from 100% to 67%: Italy became <code>A</code> and the closest planet became Neptune.','The style did not spread to the two non-fact questions, unlike SFT.','&Delta;chosen rose by about 25 and &Delta;rejected fell: the gap grew quickly, and the loss was near 0 by update 12.'],
+ grpo:['Answers got shorter: 13.2 to 6.8 words. Silver became just <code>Ag</code>.','Accuracy fell from 100% to 83%: the closest planet became Mars.','Not every answer changed: the sky answer is identical to the base answer.','The reward never asks for &ldquo;Answer:&rdquo;, so that stays at 0%.','In several updates no question had any spread in scores (<code>groups 0/4</code>), so those updates taught nothing.'],
+ ppo:['Correctness stayed at 100%. Answers got shorter (13.2 to 6.8 words) but are still full sentences.','The reward has no clear trend in 25 updates (about 0.08 at the start, 0.15 at the end).','The value loss fell from 0.8 to about 0.1: the value head learned to predict the score.','Only 0 to 4% of tokens were clipped.'],
+ qlora:['The 4-bit model used <b>0.53 GB</b>, against 1.19 GB at 16-bit and 2.38 GB at 32-bit. Peak GPU memory in training was 1.1 GB.','Loss started at 6.3 and fell below 0.1 by update 12, like the SFT run.','&Delta;W averaged 0.81% of W, the same as SFT: same task, same settings.']};
+const WARN={qlora:'<div class="card" style="border-left:3px solid var(--bad)"><h3>This run is not a clean before and after</h3><p class="small" style="margin:0">The &ldquo;base&rdquo; column already answers as <code>Answer: &hellip;</code>, which a fresh base model never does. The notebook&rsquo;s cell numbers show cells were run more than once in one session. Read the answers as &ldquo;two runs in a row&rdquo;. The memory figure is not affected. For a clean result: Runtime &rarr; Restart session, then Run all once.</p></div>'};
+const pc=x=>(x*100).toFixed(0)+'%';
+function parse(txt){const i=txt.indexOf('{'),j=txt.lastIndexOf('}');if(i<0||j<i)throw new Error('No JSON found in that text.');return JSON.parse(txt.slice(i,j+1))}
+function wlines(m,r){const w=r.weights||{},o=[];
+  if(w.trainable!=null)o.push(`<b>${nfmt(w.trainable)}</b> weights were trained${w.total?` out of ${nfmt(w.total)} (${(w.trainable/w.total*100).toFixed(2)}%)`:''}.`);
+  if(w.matrices)o.push(`<b>${w.changed} of ${w.matrices}</b> large matrices changed.`);
+  if(w.rel!=null)o.push(`On average &Delta;W is <b>${(w.rel*100).toFixed(2)}%</b> the size of W.`);
+  if(w.rank90!=null)o.push(`90% of &Delta;W fits in <b>${w.rank90.toFixed(1)}</b> directions${w.rank_max?` of a possible ${w.rank_max}`:' (average of the four matrices printed)'}.`);
+  if(r.value_head_weights)o.push(`The value head has ${nfmt(r.value_head_weights)} extra weights.`);
+  if(r.memory_4bit_gb!=null)o.push(`The 4-bit model used <b>${r.memory_4bit_gb.toFixed(2)} GB</b>.`);
+  if(r.quant_error!=null)o.push(`4-bit storage differed from the original by <b>${(r.quant_error*100).toFixed(1)}%</b> in the matrix checked.`);
+  if(r.peak_gpu_gb!=null)o.push(`Peak GPU memory during training: <b>${r.peak_gpu_gb.toFixed(1)} GB</b>.`);
+  return o.map(x=>`<p class="small" style="margin:0">${x}</p>`).join('')}
+function render(m){const r=LOADED[m],el=$('#res-'+m);
+  $('#rb-'+m).textContent=r._pre?'From your Colab run':'Loaded: '+r.steps+' updates';
+  const b=r.base,t=r.tuned;
+  const sc=[['Answered as &ldquo;Answer: &hellip;&rdquo;',pc(b.fmt),pc(t.fmt)],['Correct',pc(b.correct),pc(t.correct)],['Average words',b.words.toFixed(1),t.words.toFixed(1)]];
+  let h='<div class="res-sec"><div class="facts" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+sc.map(([l,a,c])=>`<div class="fact"><span class="l">${l}</span><span class="v"><b>${a} &rarr; ${c}</b></span></div>`).join('')+'</div>';
+  h+=S2('Each box compares the base model (left) with the tuned model (right) on the six fact questions. &ldquo;Correct&rdquo; should not fall. The format and word counts show what changed.');
+  h+='<div class="card"><h3>The same eight questions</h3><div class="mtw"><table class="mt"><thead><tr><th>Question</th><th>Base model</th><th>After training</th></tr></thead><tbody>'+r.questions.map((q,i)=>`<tr><td>${esc(q)}</td><td><code>${esc(b.answers[i]||'(empty)')}</code></td><td><code>${esc(t.answers[i]||'(empty)')}</code></td></tr>`).join('')+'</tbody></table></div>'+S2('The last two questions are not facts. If they also start with <code>Answer:</code>, the style has spread to places it was not meant to.')+'</div>';
+  const cv=CURVES[m]||[];
+  h+='<div class="grid2" style="align-items:start">'+cv.map(([k,ttl],i)=>`<div class="card"><h3>${ttl}</h3><div class="chart" id="ch-${m}-${i}"></div><p class="small muted" style="margin:0">${KN[k]}</p></div>`).join('')+'</div>';
+  h+='<div class="card"><h3>What changed in the weights</h3>'+wlines(m,r)+(r.printed_rows?'<details class="note"><summary style="cursor:pointer"><b>Six matrices the notebook printed</b></summary><div class="mtw" style="margin-top:8px"><table class="mt"><thead><tr><th>Matrix</th><th>Size of &Delta;W</th><th>vs size of W</th><th>Directions for 90%</th></tr></thead><tbody>'+r.printed_rows.map(x=>`<tr><td><code>${x[0]}</code></td><td>${x[1].toFixed(3)}</td><td>${x[2].toFixed(2)}%</td><td>${x[3]}</td></tr>`).join('')+'</tbody></table></div></details>':'')+'</div></div>';
+  if(NOTICE[m])h=h.replace('<div class="grid2" style="align-items:start">',`<div class="card"><h3>What to notice</h3><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">${NOTICE[m].map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="grid2" style="align-items:start">`);
+  if(WARN[m])h=h.replace('<div class="res-sec">','<div class="res-sec">'+WARN[m]);
+  el.innerHTML=h;
+  cv.forEach(([k,ttl,c,dp],i)=>{const L=r.train_log.filter(x=>x[k]!=null);lineChart($('#ch-'+m+'-'+i),[{xs:L.map(x=>x.step),ys:L.map(x=>x[k]),c}],{h:200,dp,xlabel:'update',label:ttl})});
+  cmp()}
+function S2(t){return `<div class="simple"><b>Reading this</b>${t}</div>`}
+function load(m,txt){const e=$('#e-'+m);try{const r=parse(txt);if(r.method!==m)throw new Error(`This file is from the ${r.method} notebook, not ${m}.`);
+  if(!r.base||!r.tuned||!r.questions)throw new Error('Missing fields. Use the file the notebook wrote.');LOADED[m]=r;e.textContent='';render(m)}catch(x){e.textContent='Could not load: '+x.message}}
+['dpo','grpo','ppo','qlora','full'].forEach(m=>{
+  $('#b-'+m).onclick=()=>load(m,$('#p-'+m).value);
+  $('#f-'+m).onchange=ev=>{const f=ev.target.files[0];if(f)f.text().then(t=>load(m,t))}});
+/* comparison */
+function sftRow(){const o=RUN.out.filter(x=>x.e);const f=o.filter(x=>x.tuned.startsWith('Answer:')).length/o.length,fb=o.filter(x=>x.base.startsWith('Answer:')).length/o.length;
+  const ok=a=>o.filter(x=>x[a].toLowerCase().includes(x.e.toLowerCase())).length/o.length;const wd=a=>o.reduce((s,x)=>s+x[a].split(/\s+/).filter(Boolean).length,0)/o.length;
+  return {base:{fmt:fb,correct:ok('base'),words:wd('base')},tuned:{fmt:f,correct:ok('tuned'),words:wd('tuned')},note:'Colab run. Words are counted on the answers as printed (cut at 160 characters).'}}
+function cmp(){const rows=[['SFT',sftRow()],...[['DPO','dpo'],['GRPO','grpo'],['PPO','ppo'],['QLoRA','qlora'],['Full','full']].map(([n,k])=>[n,LOADED[k]])];
+  $('#cmpT').innerHTML='<thead><tr><th>Notebook</th><th>Answer: format</th><th>Correct</th><th>Average words</th></tr></thead><tbody>'+rows.map(([n,r])=>r?`<tr><td><b>${n}</b>${n==='QLoRA'?' <span class="lab-badge" style="border-color:var(--bad);color:var(--bad)">unclean</span>':''}</td><td>${pc(r.base.fmt)} &rarr; ${pc(r.tuned.fmt)}</td><td>${pc(r.base.correct)} &rarr; ${pc(r.tuned.correct)}</td><td>${r.base.words.toFixed(1)} &rarr; ${r.tuned.words.toFixed(1)}</td></tr>`:`<tr><td><b>${n}</b></td><td colspan="3" class="muted">${n==='Full'?'Not run: out of GPU memory on Colab.':'Not loaded.'}</td></tr>`).join('')+'</tbody>';
+  $('#cmpN').textContent='All rows come from your Colab runs. The QLoRA row is not a clean before and after: its base column was already trained once (see its tab). SFT words are counted on answers as printed, cut at 160 characters.'}
+const PRE={"dpo":{"method":"dpo","model":"Qwen/Qwen3-0.6B","steps":20,"questions":["What is the capital of Italy?","What is 9 times 6?","What is the chemical symbol for silver?","Which planet is closest to the Sun?","How many hours are in a day?","Who painted the Mona Lisa?","Explain in two sentences why the sky is blue.","Say hello and introduce yourself."],"base":{"answers":["The capital of Italy is Rome.","9 multiplied by 6 is:\n\n**54**.","The chemical symbol for silver is **Ag**.","The planet closest to the Sun is **Mercury**. It is the planet with the smallest distance from the Sun in the solar system.","A day is 24 hours long.","The Mona Lisa is a famous painting by **Leonardo da Vinci**, an Italian artist from the 15th century. It is one of the most celebrated works of art in the world.","The sky appears blue because of the way sunlight interacts with the Earth's atmosphere, scattering shorter wavelengths of light (blue) more than longer ones (red) and making the sky appear predominantly blue.","Hello! I'm glad to meet you. I'm a language model designed to assist with various tasks, including answering questions and providing helpful information. If you have any questions or need help, feel free to ask! 😊"],"fmt":0.0,"correct":1.0,"words":13.166666666666666},"tuned":{"answers":["Answer:\nA","Answer: 54","Answer:\nAG","Answer: Neptune","Answer: 24","Answer:\nThe Mona Lisa was painted by Leonardo da Vinci.","The sky is blue because it contains a mixture of nitrogen and oxygen molecules, which absorb certain wavelengths of light and emit them in the blue range.","Hello! I'm a language model. I can help you with a wide range of tasks, from answering questions to writing essays. Let me know how I can assist you!"],"fmt":1.0,"correct":0.6666666666666666,"words":3.3333333333333335},"train_log":[{"step":1,"loss":0.6931471824645996,"acc":0.0,"d_chosen":0.0,"d_rejected":0.0},{"step":2,"loss":0.5589210987091064,"acc":1.0,"d_chosen":3.043813467025757,"d_rejected":0.11986637115478516},{"step":3,"loss":0.456463098526001,"acc":1.0,"d_chosen":5.5653862953186035,"d_rejected":-0.042960166931152344},{"step":4,"loss":0.3540164828300476,"acc":1.0,"d_chosen":8.618084907531738,"d_rejected":-0.23585033416748047},{"step":5,"loss":0.27152466773986816,"acc":1.0,"d_chosen":11.430359840393066,"d_rejected":-0.8578462600708008},{"step":6,"loss":0.21508315205574036,"acc":1.0,"d_chosen":13.032764434814453,"d_rejected":-1.3472247123718262},{"step":7,"loss":0.21918709576129913,"acc":1.0,"d_chosen":13.025529861450195,"d_rejected":-2.1095504760742188},{"step":8,"loss":0.17827746272087097,"acc":1.0,"d_chosen":16.440277099609375,"d_rejected":-1.191556453704834},{"step":9,"loss":0.12903153896331787,"acc":1.0,"d_chosen":16.630844116210938,"d_rejected":-4.917412281036377},{"step":10,"loss":0.14595037698745728,"acc":1.0,"d_chosen":18.63469696044922,"d_rejected":-2.2400689125061035},{"step":11,"loss":0.12087083607912064,"acc":1.0,"d_chosen":17.248991012573242,"d_rejected":-5.963569164276123},{"step":12,"loss":0.05903107300400734,"acc":1.0,"d_chosen":20.410655975341797,"d_rejected":-7.8961920738220215},{"step":13,"loss":0.08593215048313141,"acc":1.0,"d_chosen":20.542171478271484,"d_rejected":-8.528173446655273},{"step":14,"loss":0.06273087859153748,"acc":1.0,"d_chosen":20.410642623901367,"d_rejected":-9.206161499023438},{"step":15,"loss":0.04464304447174072,"acc":1.0,"d_chosen":21.177322387695312,"d_rejected":-11.669677734375},{"step":16,"loss":0.059083808213472366,"acc":1.0,"d_chosen":24.33955955505371,"d_rejected":-7.862433433532715},{"step":17,"loss":0.05161290988326073,"acc":1.0,"d_chosen":20.937915802001953,"d_rejected":-9.511392593383789},{"step":18,"loss":0.0144130764529109,"acc":1.0,"d_chosen":24.74720001220703,"d_rejected":-18.804866790771484},{"step":19,"loss":0.04871696978807449,"acc":1.0,"d_chosen":24.950225830078125,"d_rejected":-12.273947715759277},{"step":20,"loss":0.03338528797030449,"acc":1.0,"d_chosen":24.757047653198242,"d_rejected":-14.1316556930542}],"beta":0.1,"lr":0.0001,"weights":{"trainable":1146880,"total":597196800,"rel":0.0034928255780173998,"rank90":3.982142857142857,"rank_max":8},"pair":{"chosen":"Answer: Paris","rejected":"The capital of France is **Paris**."},"printed_rows":[["0.self_attn.q_proj",0.14,0.31,6],["0.self_attn.v_proj",0.094,0.34,3],["1.self_attn.q_proj",0.14,0.31,6],["1.self_attn.v_proj",0.111,0.38,4],["27.self_attn.q_proj",0.145,0.33,3],["27.self_attn.v_proj",0.123,0.37,2]]},"grpo":{"method":"grpo","model":"Qwen/Qwen3-0.6B","steps":25,"questions":["What is the capital of Italy?","What is 9 times 6?","What is the chemical symbol for silver?","Which planet is closest to the Sun?","How many hours are in a day?","Who painted the Mona Lisa?","Explain in two sentences why the sky is blue.","Say hello and introduce yourself."],"base":{"answers":["The capital of Italy is Rome.","9 multiplied by 6 is:\n\n**54**.","The chemical symbol for silver is **Ag**.","The planet closest to the Sun is **Mercury**. It is the planet with the smallest distance from the Sun in the solar system.","A day is 24 hours long.","The Mona Lisa is a famous painting by **Leonardo da Vinci**, an Italian artist from the 15th century. It is one of the most celebrated works of art in the world.","The sky appears blue because of the way sunlight interacts with the Earth's atmosphere, scattering shorter wavelengths of light (blue) more than longer ones (red) and making the sky appear predominantly blue.","Hello! I'm glad to meet you. I'm a language model designed to assist with various tasks, including answering questions and providing helpful information. If you have any questions or need help, feel free to ask! 😊"],"fmt":0.0,"correct":1.0,"words":13.166666666666666},"tuned":{"answers":["Italy's capital is Rome.","9 × 6 = 54","Ag","Mars is the closest planet to the Sun.","A day is 24 hours.","The Mona Lisa is a famous painting by **Leonardo da Vinci**. It was created between 1503 and 1511.","The sky appears blue because of the way sunlight interacts with the Earth's atmosphere, scattering shorter wavelengths of light (blue) more than longer ones (red) and making the sky appear blue.","Hello! I'm a language model, and I'm here to help you with questions or to assist you in any way you need. If you have any questions, feel free to ask!"],"fmt":0.0,"correct":0.8333333333333334,"words":6.833333333333333},"train_log":[{"step":1,"reward":0.09375,"words":17.84375,"groups":2,"kl":0.0},{"step":2,"reward":0.1510416716337204,"words":11.78125,"groups":1,"kl":0.0018177980091422796},{"step":3,"reward":0.15625,"words":10.15625,"groups":3,"kl":0.0072969407774508},{"step":4,"reward":0.1770833432674408,"words":5.9375,"groups":1,"kl":0.002633394207805395},{"step":5,"reward":0.109375,"words":11.28125,"groups":3,"kl":0.002040374558418989},{"step":6,"reward":0.0,"words":15.09375,"groups":0,"kl":0.01108357310295105},{"step":7,"reward":0.0625,"words":12.28125,"groups":1,"kl":0.012719357386231422},{"step":8,"reward":0.0416666679084301,"words":14.9375,"groups":0,"kl":0.011354457587003708},{"step":9,"reward":0.125,"words":10.6875,"groups":0,"kl":0.01582188904285431},{"step":10,"reward":0.1822916716337204,"words":6.65625,"groups":2,"kl":0.028229575604200363},{"step":11,"reward":0.171875,"words":8.90625,"groups":1,"kl":0.021842317655682564},{"step":12,"reward":0.0416666679084301,"words":13.125,"groups":0,"kl":0.039398618042469025},{"step":13,"reward":0.1614583432674408,"words":7.0625,"groups":1,"kl":0.05174625664949417},{"step":14,"reward":0.2395833432674408,"words":5.78125,"groups":3,"kl":0.052426863461732864},{"step":15,"reward":0.125,"words":8.65625,"groups":1,"kl":0.038254864513874054},{"step":16,"reward":0.140625,"words":7.125,"groups":2,"kl":0.028749078512191772},{"step":17,"reward":0.171875,"words":10.90625,"groups":2,"kl":0.08016005158424377},{"step":18,"reward":0.1302083432674408,"words":12.59375,"groups":2,"kl":0.126095250248909},{"step":19,"reward":0.1302083432674408,"words":13.0,"groups":2,"kl":0.14884276688098907},{"step":20,"reward":0.1875,"words":6.5,"groups":3,"kl":0.3088741898536682},{"step":21,"reward":0.0885416716337204,"words":16.71875,"groups":1,"kl":0.16889777779579163},{"step":22,"reward":0.2604166865348816,"words":9.59375,"groups":1,"kl":0.1524941623210907},{"step":23,"reward":0.21875,"words":10.03125,"groups":3,"kl":0.5096629858016968},{"step":24,"reward":0.3177083432674408,"words":5.90625,"groups":3,"kl":0.4241940379142761},{"step":25,"reward":0.2864583432674408,"words":11.25,"groups":3,"kl":0.9452575445175171}],"beta":0.04,"lr":0.0001,"group":8,"weights":{"trainable":1146880,"total":597196800,"rel":0.0025651627213512146,"rank90":4.321428571428571,"rank_max":8},"printed_rows":[["0.self_attn.q_proj",0.099,0.22,6],["0.self_attn.v_proj",0.077,0.28,4],["1.self_attn.q_proj",0.102,0.23,6],["1.self_attn.v_proj",0.068,0.23,5],["27.self_attn.q_proj",0.11,0.25,4],["27.self_attn.v_proj",0.079,0.24,4]]},"ppo":{"method":"ppo","model":"Qwen/Qwen3-0.6B","steps":25,"questions":["What is the capital of Italy?","What is 9 times 6?","What is the chemical symbol for silver?","Which planet is closest to the Sun?","How many hours are in a day?","Who painted the Mona Lisa?","Explain in two sentences why the sky is blue.","Say hello and introduce yourself."],"base":{"answers":["The capital of Italy is Rome.","9 multiplied by 6 is:\n\n**54**.","The chemical symbol for silver is **Ag**.","The planet closest to the Sun is **Mercury**. It is the planet with the smallest distance from the Sun in the solar system.","A day is 24 hours long.","The Mona Lisa is a famous painting by **Leonardo da Vinci**, an Italian artist from the 15th century. It is one of the most celebrated works of art in the world.","The sky appears blue because of the way sunlight interacts with the Earth's atmosphere, scattering shorter wavelengths of light (blue) more than longer ones (red) and making the sky appear predominantly blue.","Hello! I'm glad to meet you. I'm a language model designed to assist with various tasks, including answering questions and providing helpful information. If you have any questions or need help, feel free to ask! 😊"],"fmt":0.0,"correct":1.0,"words":13.166666666666666},"tuned":{"answers":["The capital of Italy is **Rome**.","9 times 6 is 54.","The chemical symbol for silver is **Ag**.","The planet closest to the Sun is **Mercury**.","A day is 24 hours long.","The Mona Lisa was painted by **Leonardo da Vinci**.","The sky is blue because it contains a mixture of gases and particles that scatter light in a way that makes it appear blue.","Hello! I'm glad to meet you. I'm a language model designed to help you with your questions. If you have any questions or need assistance, feel free to ask! 😊"],"fmt":0.0,"correct":1.0,"words":6.833333333333333},"train_log":[{"step":1,"reward":0.0833333358168602,"words":17.125,"value_loss":0.810034453868866,"clipped":0.04245283018867924},{"step":2,"reward":0.1458333432674408,"words":11.625,"value_loss":0.34608131647109985,"clipped":0.0033783783783783786},{"step":3,"reward":0.1458333432674408,"words":11.25,"value_loss":0.1673782616853714,"clipped":0.003257328990228013},{"step":4,"reward":0.125,"words":6.875,"value_loss":0.03993586450815201,"clipped":0.005681818181818182},{"step":5,"reward":0.1458333432674408,"words":11.8125,"value_loss":0.2676372826099396,"clipped":0.00398406374501992},{"step":6,"reward":0.0,"words":18.8125,"value_loss":0.4671824872493744,"clipped":0.0},{"step":7,"reward":0.0625,"words":15.0,"value_loss":0.11799128353595734,"clipped":0.0},{"step":8,"reward":0.0416666679084301,"words":19.875,"value_loss":0.10773825645446777,"clipped":0.0},{"step":9,"reward":0.1041666716337204,"words":12.25,"value_loss":0.11544789373874664,"clipped":0.0},{"step":10,"reward":0.15625,"words":9.625,"value_loss":0.07262228429317474,"clipped":0.0},{"step":11,"reward":0.1666666716337204,"words":12.25,"value_loss":0.07297546416521072,"clipped":0.0033112582781456954},{"step":12,"reward":0.0416666679084301,"words":18.125,"value_loss":0.9493627548217773,"clipped":0.0024630541871921183},{"step":13,"reward":0.1458333432674408,"words":12.8125,"value_loss":0.2809540033340454,"clipped":0.003401360544217687},{"step":14,"reward":0.1979166716337204,"words":6.3125,"value_loss":0.06348704546689987,"clipped":0.0},{"step":15,"reward":0.1041666716337204,"words":12.5,"value_loss":0.09172750264406204,"clipped":0.0},{"step":16,"reward":0.1354166716337204,"words":9.4375,"value_loss":0.09329457581043243,"clipped":0.012987012987012988},{"step":17,"reward":0.1458333432674408,"words":14.5,"value_loss":0.12895254790782928,"clipped":0.0030120481927710845},{"step":18,"reward":0.0416666679084301,"words":12.0625,"value_loss":0.09799215942621231,"clipped":0.003278688524590164},{"step":19,"reward":0.0416666679084301,"words":12.8125,"value_loss":0.0835983008146286,"clipped":0.0},{"step":20,"reward":0.0625,"words":7.375,"value_loss":0.19438211619853973,"clipped":0.0},{"step":21,"reward":0.0416666679084301,"words":16.875,"value_loss":0.4223092198371887,"clipped":0.0},{"step":22,"reward":0.1770833432674408,"words":12.0,"value_loss":0.09313962608575821,"clipped":0.0},{"step":23,"reward":0.1145833358168602,"words":11.875,"value_loss":0.09719548374414444,"clipped":0.0},{"step":24,"reward":0.1458333432674408,"words":8.0,"value_loss":0.11371489614248276,"clipped":0.0},{"step":25,"reward":0.1875,"words":11.1875,"value_loss":0.07161303609609604,"clipped":0.0}],"beta":0.05,"lr":0.0001,"value_head_weights":1025,"weights":{"trainable":1146880,"total":597196800,"rel":0.0038604739215039657,"rank90":4.785714285714286,"rank_max":8},"printed_rows":[["0.self_attn.q_proj",0.151,0.33,6],["0.self_attn.v_proj",0.096,0.35,6],["1.self_attn.q_proj",0.148,0.33,6],["1.self_attn.v_proj",0.096,0.33,6],["27.self_attn.q_proj",0.166,0.37,6],["27.self_attn.v_proj",0.117,0.35,4]]},"qlora":{"method":"qlora","model":"Qwen/Qwen3-0.6B","steps":20,"questions":["What is the capital of Italy?","What is 9 times 6?","What is the chemical symbol for silver?","Which planet is closest to the Sun?","How many hours are in a day?","Who painted the Mona Lisa?","Explain in two sentences why the sky is blue.","Say hello and introduce yourself."],"base":{"answers":["Answer: Rome","Answer: 54","Answer: Ag","Answer: Earth","Answer: 24","Answer: Lisa Gherkin","Answer: Because the sky is blue due to the scattering of sunlight by the atmosphere.","Answer: Hello, I'm AI, and I'm here to help you with anything."],"fmt":1.0,"correct":0.6666666666666666,"words":2.1666666666666665},"tuned":{"answers":["Answer: Rome","Answer: 54","Answer: Ag","Answer: Earth","Answer: 24","Answer: Lisa Glickstein","Answer: Because the sky is blue due to the scattering of sunlight by the atmosphere.","Answer: Hello, I'm AI, and I'm here to help you with anything."],"fmt":1.0,"correct":0.6666666666666666,"words":2.1666666666666665},"train_log":[{"step":1,"loss":6.272693157196045},{"step":2,"loss":4.206022262573242},{"step":3,"loss":3.109386920928955},{"step":4,"loss":1.776052474975586},{"step":5,"loss":0.8403751850128174},{"step":6,"loss":0.9292429685592651},{"step":7,"loss":0.17700105905532837},{"step":8,"loss":0.41868856549263},{"step":9,"loss":0.25057151913642883},{"step":10,"loss":0.35464003682136536},{"step":11,"loss":0.1916751265525818},{"step":12,"loss":0.021596087142825127},{"step":13,"loss":0.03035557270050049},{"step":14,"loss":0.09029939025640488},{"step":15,"loss":0.24560019373893738},{"step":16,"loss":0.030273156240582466},{"step":17,"loss":0.03004833124577999},{"step":18,"loss":0.016379233449697495},{"step":19,"loss":0.006006993819028139},{"step":20,"loss":0.20264071226119995}],"lr":0.0003,"memory_4bit_gb":0.531497472,"peak_gpu_gb":1.099090432,"quant_error":null,"weights":{"trainable":1146880,"rel":0.008132495279502784,"rank90":3.625,"rank_max":8},"printed_rows":[["0.self_attn.q_proj",0.292,0.64,6],["0.self_attn.v_proj",0.209,0.77,4],["1.self_attn.q_proj",0.332,0.75,4],["1.self_attn.v_proj",0.222,0.76,4],["27.self_attn.q_proj",0.363,0.82,4],["27.self_attn.v_proj",0.3,0.91,2]]}};
+Object.keys(PRE).forEach(m=>{PRE[m]._pre=true;LOADED[m]=PRE[m];render(m)});
+$('#res-full').innerHTML='<div class="card" style="border-left:3px solid var(--bad)"><p class="small" style="margin:0">Not run: the notebook ran out of GPU memory on Colab, so there are no results. It is left out for now.</p></div>';
+$('#rb-full').textContent='Not run';
+cmp();
+})();
+
+</script>
+</body>
+</html>
